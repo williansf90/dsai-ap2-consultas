@@ -103,6 +103,10 @@ test("página do profissional mostra dados e permite escolher horário", async (
           }
         : undefined,
     (url) =>
+      url.includes("/avaliacoes?")
+        ? { corpo: { itens: [], total: 0, pagina: 1, paginas: 1 } }
+        : undefined,
+    (url) =>
       url.includes("/horarios-livres")
         ? { corpo: [{ inicio: "2026-10-07T11:00:00Z", fim: "2026-10-07T11:30:00Z", unidade_id: 5 }] }
         : undefined,

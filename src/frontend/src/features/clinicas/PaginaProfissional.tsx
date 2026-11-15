@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import SeletorHorarios, { type HorarioLivre } from "@/features/agenda/SeletorHorarios";
+import { Estrelas } from "@/features/avaliacoes/Estrelas";
+import type { PaginaAvaliacoes } from "@/features/avaliacoes/tipos";
 import { api } from "@/shared/api";
 import { formatarDataHora, formatarPreco } from "@/shared/datas";
 
@@ -27,6 +29,12 @@ export default function PaginaProfissional() {
   });
   const [tipoId, setTipoId] = useState<number | null>(null);
   const [horario, setHorario] = useState<HorarioLivre | null>(null);
+  const [pagina, setPagina] = useState(1);
+  const { data: avaliacoes } = useQuery({
+    queryKey: ["avaliacoes", id, pagina],
+    queryFn: () => api<PaginaAvaliacoes>(`/publico/profissionais/${id}/avaliacoes?pagina=${pagina}`),
+    enabled: Boolean(id),
+  });
 
   if (error) return <p className="erro">{(error as Error).message}</p>;
   if (!prof) return <p className="suave">Carregando…</p>;
@@ -52,7 +60,6 @@ export default function PaginaProfissional() {
         <p className="suave">{prof.registro}</p>
         <p>{prof.especialidades.map((e) => e.nome).join(", ")}</p>
         <p>{prof.biografia}</p>
-        <p>{prof.nota_media !== null ? `Nota média ${prof.nota_media.toFixed(1)}` : "Sem avaliações ainda"}</p>
         <h2>Onde atende</h2>
         <ul>
           {prof.unidades.map((u) => (
@@ -94,6 +101,46 @@ export default function PaginaProfissional() {
             <span>Selecionado: {formatarDataHora(horario.inicio)}</span>
             <button onClick={continuar}>Continuar</button>
           </p>
+        )}
+      </article>
+      <article className="cartao">
+        <h2>Avaliações</h2>
+        {prof.total_avaliacoes === 0 ? (
+          <p className="suave">Este profissional ainda não possui avaliações.</p>
+        ) : (
+          <>
+            <p className="acoes">
+              <Estrelas nota={prof.nota_media ?? 0} />
+              <strong>Nota média {prof.nota_media?.toFixed(1)}</strong>
+              <span className="suave">
+                {prof.total_avaliacoes} {prof.total_avaliacoes === 1 ? "avaliação" : "avaliações"}
+              </span>
+            </p>
+            {(avaliacoes?.itens ?? []).map((a) => (
+              <div key={a.id} className="avaliacao-item">
+                <p className="acoes">
+                  <Estrelas nota={a.nota} rotulo={false} />
+                  <span className="suave">
+                    {a.autor} · {formatarDataHora(a.criado_em)}
+                  </span>
+                </p>
+                {a.comentario && <p>{a.comentario}</p>}
+              </div>
+            ))}
+            {avaliacoes && avaliacoes.paginas > 1 && (
+              <p className="acoes">
+                <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+                  Anterior
+                </button>
+                <span className="suave">
+                  Página {avaliacoes.pagina} de {avaliacoes.paginas}
+                </span>
+                <button className="secundario" disabled={pagina >= avaliacoes.paginas} onClick={() => setPagina(pagina + 1)}>
+                  Próxima
+                </button>
+              </p>
+            )}
+          </>
         )}
       </article>
     </section>

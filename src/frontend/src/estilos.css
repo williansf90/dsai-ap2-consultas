@@ -66,3 +66,11 @@ th, td { text-align: left; padding: 6px; border-bottom: 1px solid var(--cor-bord
 .notificacao { display: grid; gap: 4px; width: 100%; text-align: left; background: var(--cor-superficie); color: var(--cor-texto); border: 1px solid var(--cor-borda); }
 .notificacao.nao-lida { border-left: 4px solid var(--cor-primaria); }
 .notificacao-titulo { font-weight: 600; }
+
+/* avaliações */
+.estrelas { display: inline-flex; gap: 2px; color: #d97706; font-size: 1.2rem; line-height: 1; }
+.estrelas.seletor button { background: transparent; border: 0; padding: 2px; color: inherit; font-size: 1.6rem; cursor: pointer; }
+.estrelas.seletor button.escolhida { text-shadow: 0 0 4px rgba(217, 119, 6, 0.5); }
+.avaliacao-item { border-top: 1px solid var(--cor-borda); padding-top: 8px; margin-top: 8px; }
+.formulario.avaliacao { gap: 8px; }
+.formulario.avaliacao textarea { min-height: 90px; }

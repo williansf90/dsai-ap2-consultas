@@ -12,6 +12,7 @@ export type Consulta = {
   tipo_consulta: { id: number; nome: string; duracao_min: number };
   pode_cancelar: boolean;
   pode_remarcar: boolean;
+  avaliada: boolean;
 };
 
 export const ROTULO_STATUS: Record<string, string> = {

@@ -27,7 +27,11 @@ export default function CentralNotificacoes() {
 
   const abrir = (notificacao: Notificacao) => {
     if (!notificacao.lida_em) marcarLida.mutate(notificacao.id);
-    navegar("/minhas-consultas");
+    navegar(
+      notificacao.consulta_id
+        ? `/minhas-consultas?consulta=${notificacao.consulta_id}`
+        : "/minhas-consultas",
+    );
   };
 
   const lista = data?.itens ?? [];

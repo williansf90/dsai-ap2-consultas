@@ -1,6 +1,6 @@
 export type Notificacao = {
   id: number;
-  tipo: "consulta_marcada" | "consulta_remarcada" | "consulta_cancelada";
+  tipo: "consulta_marcada" | "consulta_remarcada" | "consulta_cancelada" | "consulta_realizada";
   titulo: string;
   texto: string;
   consulta_id: number | null;

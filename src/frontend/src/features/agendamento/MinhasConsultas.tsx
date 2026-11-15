@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import AvaliacaoForm from "@/features/avaliacoes/AvaliacaoForm";
 import { api, apiDownload, salvarBlob } from "@/shared/api";
 import { formatarDataHora, formatarPreco } from "@/shared/datas";
 import { ROTULO_STATUS, type Consulta } from "./tipos";
@@ -14,7 +15,7 @@ function temEventos(texto: string): boolean {
 
 export function CartaoConsulta({ consulta, acoes }: { consulta: Consulta; acoes?: React.ReactNode }) {
   return (
-    <article className="cartao">
+    <article className="cartao" id={`consulta-${consulta.id}`}>
       <p className="acoes">
         <strong>{formatarDataHora(consulta.inicio)}</strong>
         <span className={`status status-${consulta.status}`}>{ROTULO_STATUS[consulta.status] ?? consulta.status}</span>
@@ -32,11 +33,27 @@ export function CartaoConsulta({ consulta, acoes }: { consulta: Consulta; acoes?
 
 export default function MinhasConsultas() {
   const [aba, setAba] = useState<"proximas" | "passadas">("proximas");
+  const [avaliandoId, setAvaliandoId] = useState<number | null>(null);
+  const [agradecimentoId, setAgradecimentoId] = useState<number | null>(null);
+  const [params] = useSearchParams();
+  const consultaFoco = params.get("consulta");
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ["minhas-consultas"],
     queryFn: () => api<Minhas>("/consultas/minhas"),
   });
+
+  // vinda de notificação: abre a aba certa e rola até a consulta
+  useEffect(() => {
+    if (!data || !consultaFoco) return;
+    const alvo = Number(consultaFoco);
+    const emProximas = data.proximas.some((c) => c.id === alvo);
+    setAba(emProximas ? "proximas" : "passadas");
+    requestAnimationFrame(() => {
+      document.getElementById(`consulta-${alvo}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [data, consultaFoco]);
+
   const cancelar = useMutation({
     mutationFn: (id: number) => api<Consulta>(`/consultas/${id}/cancelar`, { method: "POST" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["minhas-consultas"] }),
@@ -111,29 +128,53 @@ export default function MinhasConsultas() {
           key={c.id}
           consulta={c}
           acoes={
-            <div className="acoes">
-              {c.status === "realizada" && (
-                <button className="secundario" disabled={comprovante.isPending} onClick={() => comprovante.mutate(c.id)}>
-                  Comprovante (PDF)
-                </button>
-              )}
-              {c.pode_remarcar && (
-                <Link className="botao" to={`/minhas-consultas/${c.id}/remarcar`}>
-                  Remarcar
-                </Link>
-              )}
-              {c.pode_cancelar && (
-                <button
-                  className="secundario"
-                  disabled={cancelar.isPending}
-                  onClick={() => {
-                    if (window.confirm("Cancelar esta consulta?")) cancelar.mutate(c.id);
+            <>
+              <div className="acoes">
+                {c.status === "realizada" && (
+                  <button className="secundario" disabled={comprovante.isPending} onClick={() => comprovante.mutate(c.id)}>
+                    Comprovante (PDF)
+                  </button>
+                )}
+                {c.status === "realizada" && !c.avaliada && (
+                  <button className="secundario" onClick={() => setAvaliandoId(c.id)}>
+                    Avaliar atendimento
+                  </button>
+                )}
+                {c.avaliada && <span className="suave">Avaliada</span>}
+                {c.pode_remarcar && (
+                  <Link className="botao" to={`/minhas-consultas/${c.id}/remarcar`}>
+                    Remarcar
+                  </Link>
+                )}
+                {c.pode_cancelar && (
+                  <button
+                    className="secundario"
+                    disabled={cancelar.isPending}
+                    onClick={() => {
+                      if (window.confirm("Cancelar esta consulta?")) cancelar.mutate(c.id);
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                )}
+              </div>
+              {avaliandoId === c.id && (
+                <AvaliacaoForm
+                  consultaId={c.id}
+                  aoConcluir={() => {
+                    setAvaliandoId(null);
+                    setAgradecimentoId(c.id);
+                    queryClient.invalidateQueries({ queryKey: ["minhas-consultas"] });
                   }}
-                >
-                  Cancelar
-                </button>
+                  aoCancelar={() => setAvaliandoId(null)}
+                />
               )}
-            </div>
+              {agradecimentoId === c.id && (
+                <p role="status" className="sucesso">
+                  Agradecemos sua avaliação!
+                </p>
+              )}
+            </>
           }
         />
       ))}

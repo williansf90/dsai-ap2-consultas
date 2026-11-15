@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import AgendaProfissional from "@/features/agenda/AgendaProfissional";
 import Disponibilidade from "@/features/agenda/Disponibilidade";
 import AgendarRecepcao from "@/features/agendamento/AgendarRecepcao";
+import MinhasAvaliacoes from "@/features/avaliacoes/MinhasAvaliacoes";
 import FilaDoDia from "@/features/atendimento/FilaDoDia";
 import VinculosRecepcao from "@/features/atendimento/VinculosRecepcao";
 import ConfirmarAgendamento from "@/features/agendamento/ConfirmarAgendamento";
@@ -40,6 +41,7 @@ export default function App() {
           <Route element={<RotaProtegida perfis={["profissional"]} />}>
             <Route path="/profissional/agenda" element={<AgendaProfissional />} />
             <Route path="/profissional/disponibilidade" element={<Disponibilidade />} />
+            <Route path="/profissional/avaliacoes" element={<MinhasAvaliacoes />} />
           </Route>
           <Route element={<RotaProtegida perfis={["recepcao", "admin"]} />}>
             <Route path="/recepcao/agendar" element={<AgendarRecepcao />} />
