@@ -8,6 +8,8 @@ from app.agenda.router import router as agenda_router
 from app.agendamento.router import router as agendamento_router
 from app.atendimento.router import router as atendimento_router
 from app.auth.router import router as auth_router
+from app.avaliacoes.router import publico as avaliacoes_publico
+from app.avaliacoes.router import router as avaliacoes_router
 from app.busca.router import router as busca_router
 from app.clinicas.router import router as clinicas_router
 from app.core.erros import ErroDominio, tratar_erro_dominio
@@ -24,6 +26,8 @@ ROUTERS = (
     agendamento_router,
     atendimento_router,
     notificacoes_router,
+    avaliacoes_router,
+    avaliacoes_publico,
 )
 # build do frontend copiado pelo Dockerfile
 PASTA_ESTATICOS = Path(__file__).parent / "static"

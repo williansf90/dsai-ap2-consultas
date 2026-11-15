@@ -21,6 +21,10 @@ MODELOS = {
         "titulo": "Consulta cancelada",
         "texto": "Sua consulta com {profissional} em {data_hora} foi cancelada pela clínica. Acesse Minhas consultas para remarcar.",
     },
+    "consulta_realizada": {
+        "titulo": "Atendimento concluído",
+        "texto": "Sua consulta com {profissional} em {data_hora} foi concluída. Conte como foi o atendimento e avalie em Minhas consultas.",
+    },
 }
 
 

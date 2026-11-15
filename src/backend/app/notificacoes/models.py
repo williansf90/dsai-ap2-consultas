@@ -10,6 +10,7 @@ TIPOS = (
     "consulta_marcada",
     "consulta_remarcada",
     "consulta_cancelada",
+    "consulta_realizada",
 )
 
 

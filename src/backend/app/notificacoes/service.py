@@ -56,6 +56,13 @@ def notificar_consulta_cancelada_clinica(db: Session, paciente: Usuario, consult
     })
 
 
+def notificar_consulta_realizada(db: Session, paciente: Usuario, consulta: Consulta) -> Notificacao:
+    return criar(db, paciente.id, "consulta_realizada", consulta.id, variaveis={
+        "profissional": consulta.profissional.nome,
+        "data_hora": consulta.inicio,
+    })
+
+
 # ---------- central do usuário ----------
 
 def listar(db: Session, usuario: Usuario, pagina: int = 1, por_pagina: int = POR_PAGINA) -> dict:

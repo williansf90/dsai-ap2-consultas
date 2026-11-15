@@ -48,6 +48,7 @@ class ConsultaOut(BaseModel):
     tipo_consulta: TipoRef
     pode_cancelar: bool = False
     pode_remarcar: bool = False
+    avaliada: bool = False
 
 
 class MinhasConsultas(BaseModel):

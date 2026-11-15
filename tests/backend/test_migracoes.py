@@ -23,6 +23,7 @@ BACKEND = RAIZ / "src" / "backend"
 BANCO_MIGRACAO = "marcaconsulta_migracao"
 REVISAO_ANTERIOR = "c8aaa33475a5"
 REVISAO_NOTIFICACOES = "b7e3f9a2d1c4"
+REVISAO_ATENDIMENTO = "d4a8c1e6b3f2"
 
 
 @pytest.fixture(scope="module")
@@ -100,6 +101,31 @@ def test_migracao_de_atendimento_cria_colunas_e_vinculo_e_reverte(url_migracao):
         colunas = _colunas_de(conn, "consultas")
         for coluna in ("chegada_em", "atendimento_inicio", "atendimento_fim", "anotacao"):
             assert coluna not in colunas
+
+
+def _definicao_check(conn, tabela: str, nome: str) -> str:
+    return conn.execute(text(
+        "select pg_get_constraintdef(oid) from pg_constraint "
+        f"where conrelid = '{tabela}'::regclass and conname = '{nome}'"
+    )).scalar_one()
+
+
+def test_migracao_de_avaliacoes_cria_tabela_e_tipo_de_notificacao_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "avaliacoes")
+        colunas = _colunas_de(conn, "avaliacoes")
+        for coluna in ("id", "consulta_id", "nota", "comentario", "criado_em"):
+            assert coluna in colunas
+        assert "nota >= 1" in _definicao_check(conn, "avaliacoes", "ck_avaliacoes_nota")
+        assert "nota <= 5" in _definicao_check(conn, "avaliacoes", "ck_avaliacoes_nota")
+        assert "char_length" in _definicao_check(conn, "avaliacoes", "ck_avaliacoes_comentario")
+        assert "UNIQUE" in _definicao_check(conn, "avaliacoes", "uq_avaliacoes_consulta")
+        assert "consulta_realizada" in _definicao_check_tipo(conn)
+    _alembic(url_migracao, "downgrade", REVISAO_ATENDIMENTO)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "avaliacoes")
+        assert "consulta_realizada" not in _definicao_check_tipo(conn)
 
 
 def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):

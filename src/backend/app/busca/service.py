@@ -6,6 +6,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.agenda.service import Horario, carregar_dados_agenda, gerar_horarios, hoje_local
+from app.avaliacoes.service import reputacao, reputacoes
 from app.clinicas.models import Especialidade, Profissional, TipoConsulta, Unidade
 from app.core.erros import NaoEncontrado, RegraViolada
 from app.core.tempo import FUSO_LOCAL, agora_utc
@@ -72,6 +73,7 @@ def buscar(db: Session, filtro: Filtro) -> dict:
         )
     profissionais = list(db.scalars(consulta))
     unidades = {u.id: u for u in db.scalars(select(Unidade))}
+    notas = reputacoes(db, [p.id for p in profissionais])
 
     hoje = hoje_local()
     inicio = max(filtro.data or hoje, hoje)
@@ -99,7 +101,7 @@ def buscar(db: Session, filtro: Filtro) -> dict:
                 "foto_url": prof.foto_url,
                 "especialidades": [e.nome for e in prof.especialidades],
                 "unidades": [u.nome for u in prof.unidades if filtro.unidade_id in (None, u.id)],
-                "nota_media": None,
+                "nota_media": notas.get(prof.id, (None, 0))[0],
                 "preco_centavos": _menor_preco(prof, filtro.especialidade_id),
                 "tipo_consulta_id": tipo.id if tipo else None,
                 "proximo_horario": proximo
@@ -128,8 +130,19 @@ def buscar(db: Session, filtro: Filtro) -> dict:
     }
 
 
-def profissional_publico(db: Session, profissional_id: int) -> Profissional:
+def profissional_publico(db: Session, profissional_id: int) -> dict:
     profissional = db.get(Profissional, profissional_id)
     if profissional is None or not profissional.ativo:
         raise NaoEncontrado("Profissional não encontrado.")
-    return profissional
+    nota_media, total_avaliacoes = reputacao(db, profissional_id)
+    return {
+        "id": profissional.id,
+        "nome": profissional.nome,
+        "registro": profissional.registro,
+        "foto_url": profissional.foto_url,
+        "biografia": profissional.biografia,
+        "especialidades": profissional.especialidades,
+        "unidades": profissional.unidades,
+        "nota_media": nota_media,
+        "total_avaliacoes": total_avaliacoes,
+    }

@@ -10,6 +10,7 @@ from app.agendamento.models import STATUS_ATIVOS, Consulta, HistoricoStatus
 from app.agendamento.schemas import MarcarIn
 from app.auth.models import Usuario
 from app.auth.service import somente_digitos
+from app.avaliacoes.models import Avaliacao
 from app.clinicas.models import Profissional
 from app.core.erros import Conflito, NaoEncontrado, Proibido, RegraViolada
 from app.core.tempo import FUSO_LOCAL, agora_utc
@@ -243,23 +244,28 @@ def remarcar(db: Session, consulta: Consulta, autor: Usuario, inicio: datetime, 
 
 # ---------- consultas ----------
 
-def com_permissoes(consulta: Consulta, usuario: Usuario) -> dict:
+def com_permissoes(consulta: Consulta, usuario: Usuario, avaliada: bool = False) -> dict:
     dados = {c: getattr(consulta, c) for c in (
         "id", "inicio", "fim", "status", "forma_pagamento", "preco_centavos", "remarcacoes",
         "paciente", "profissional", "unidade", "tipo_consulta",
     )}
     return {**dados, "pode_cancelar": pode_cancelar(consulta, usuario),
-            "pode_remarcar": pode_remarcar(consulta, usuario)}
+            "pode_remarcar": pode_remarcar(consulta, usuario), "avaliada": avaliada}
 
 
 def minhas(db: Session, paciente: Usuario) -> dict:
     agora = agora_utc()
     consultas = list(db.scalars(select(Consulta).where(Consulta.paciente_id == paciente.id)))
+    ids = [c.id for c in consultas]
+    avaliadas = (
+        set(db.scalars(select(Avaliacao.consulta_id).where(Avaliacao.consulta_id.in_(ids))))
+        if ids else set()
+    )
     proximas = sorted((c for c in consultas if c.fim > agora), key=lambda c: c.inicio)
     passadas = sorted((c for c in consultas if c.fim <= agora), key=lambda c: c.inicio, reverse=True)
     return {
-        "proximas": [com_permissoes(c, paciente) for c in proximas],
-        "passadas": [com_permissoes(c, paciente) for c in passadas],
+        "proximas": [com_permissoes(c, paciente, avaliada=c.id in avaliadas) for c in proximas],
+        "passadas": [com_permissoes(c, paciente, avaliada=c.id in avaliadas) for c in passadas],
     }
 
 

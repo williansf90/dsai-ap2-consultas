@@ -12,6 +12,7 @@ from app.auth.models import Usuario
 from app.clinicas.models import Profissional, Unidade
 from app.core.erros import NaoEncontrado, Proibido, RegraViolada
 from app.core.tempo import FUSO_LOCAL, agora_utc
+from app.notificacoes.service import notificar_consulta_realizada
 
 ANTECEDENCIA_CHECK_IN = timedelta(hours=1)
 ANTECEDENCIA_FALTA = timedelta(minutes=30)
@@ -70,6 +71,8 @@ def finalizar(db: Session, consulta_id: int, autor: Usuario, anotacao: str) -> C
     mudar_status(db, consulta, "realizada", autor)
     consulta.atendimento_fim = agora_utc()
     consulta.anotacao = texto
+    paciente = db.get(Usuario, consulta.paciente_id)
+    notificar_consulta_realizada(db, paciente, consulta)  # convite para avaliar
     db.commit()
     return consulta
 
