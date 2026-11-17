@@ -3,6 +3,9 @@ import AgendaProfissional from "@/features/agenda/AgendaProfissional";
 import Disponibilidade from "@/features/agenda/Disponibilidade";
 import AgendarRecepcao from "@/features/agendamento/AgendarRecepcao";
 import MinhasAvaliacoes from "@/features/avaliacoes/MinhasAvaliacoes";
+import MinhasInscricoes from "@/features/espera/MinhasInscricoes";
+import Oportunidades from "@/features/espera/Oportunidades";
+import PainelEspera from "@/features/espera/PainelEspera";
 import FilaDoDia from "@/features/atendimento/FilaDoDia";
 import VinculosRecepcao from "@/features/atendimento/VinculosRecepcao";
 import ConfirmarAgendamento from "@/features/agendamento/ConfirmarAgendamento";
@@ -37,6 +40,8 @@ export default function App() {
             <Route path="/minhas-consultas" element={<MinhasConsultas />} />
             <Route path="/minhas-consultas/:id/remarcar" element={<Remarcar />} />
             <Route path="/notificacoes" element={<CentralNotificacoes />} />
+            <Route path="/espera/inscricoes" element={<MinhasInscricoes />} />
+            <Route path="/espera/ofertas" element={<Oportunidades />} />
           </Route>
           <Route element={<RotaProtegida perfis={["profissional"]} />}>
             <Route path="/profissional/agenda" element={<AgendaProfissional />} />
@@ -46,6 +51,7 @@ export default function App() {
           <Route element={<RotaProtegida perfis={["recepcao", "admin"]} />}>
             <Route path="/recepcao/agendar" element={<AgendarRecepcao />} />
             <Route path="/recepcao/fila" element={<FilaDoDia />} />
+            <Route path="/recepcao/espera" element={<PainelEspera />} />
           </Route>
           <Route element={<RotaProtegida perfis={["admin"]} />}>
             <Route path="/admin/unidades" element={<AdminUnidades />} />

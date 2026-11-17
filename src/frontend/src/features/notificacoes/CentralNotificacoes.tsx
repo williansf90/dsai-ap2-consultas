@@ -27,6 +27,10 @@ export default function CentralNotificacoes() {
 
   const abrir = (notificacao: Notificacao) => {
     if (!notificacao.lida_em) marcarLida.mutate(notificacao.id);
+    if (notificacao.tipo === "oportunidade_vaga" && notificacao.oferta_id) {
+      navegar(`/espera/ofertas?oferta=${notificacao.oferta_id}`);
+      return;
+    }
     navegar(
       notificacao.consulta_id
         ? `/minhas-consultas?consulta=${notificacao.consulta_id}`

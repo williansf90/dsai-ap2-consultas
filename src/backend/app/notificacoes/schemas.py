@@ -11,6 +11,7 @@ class NotificacaoOut(BaseModel):
     titulo: str
     texto: str
     consulta_id: int | None
+    oferta_id: int | None = None
     lida_em: datetime | None
     criado_em: datetime
 

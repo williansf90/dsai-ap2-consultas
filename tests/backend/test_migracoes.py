@@ -24,6 +24,7 @@ BANCO_MIGRACAO = "marcaconsulta_migracao"
 REVISAO_ANTERIOR = "c8aaa33475a5"
 REVISAO_NOTIFICACOES = "b7e3f9a2d1c4"
 REVISAO_ATENDIMENTO = "d4a8c1e6b3f2"
+REVISAO_AVALIACOES = "f1e2d3c4b5a6"
 
 
 @pytest.fixture(scope="module")
@@ -37,11 +38,11 @@ def url_migracao():
     return servidor.get_uri(BANCO_MIGRACAO)
 
 
-def _alembic(url: str, *args: str) -> None:
+def _alembic(url: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
     env = {**os.environ, "DATABASE_URL": url}
-    subprocess.run(
+    return subprocess.run(
         [sys.executable, "-m", "alembic", *args],
-        cwd=BACKEND, env=env, capture_output=True, text=True, check=True,
+        cwd=BACKEND, env=env, capture_output=True, text=True, check=check,
     )
 
 
@@ -110,6 +111,10 @@ def _definicao_check(conn, tabela: str, nome: str) -> str:
     )).scalar_one()
 
 
+def _definicao_indice(conn, nome: str) -> str:
+    return conn.execute(text(f"select pg_get_indexdef('{nome}'::regclass)")).scalar_one()
+
+
 def test_migracao_de_avaliacoes_cria_tabela_e_tipo_de_notificacao_e_reverte(url_migracao):
     _alembic(url_migracao, "upgrade", "head")
     with _conectar(url_migracao).connect() as conn:
@@ -126,6 +131,75 @@ def test_migracao_de_avaliacoes_cria_tabela_e_tipo_de_notificacao_e_reverte(url_
     with _conectar(url_migracao).connect() as conn:
         assert not _tabela_existe(conn, "avaliacoes")
         assert "consulta_realizada" not in _definicao_check_tipo(conn)
+
+
+def test_migracao_de_lista_de_espera_cria_tabelas_com_dados_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "inscricoes_espera")
+        assert _tabela_existe(conn, "ofertas_vaga")
+        assert "oferta_id" in _colunas_de(conn, "notificacoes")
+        assert "oportunidade_vaga" in _definicao_check_tipo(conn)
+        indice_inscricao = _definicao_indice(conn, "uq_inscricoes_ativas")
+        assert "UNIQUE" in indice_inscricao and "'ativa'" in indice_inscricao
+        indice_oferta = _definicao_indice(conn, "uq_ofertas_pendentes_inicio")
+        assert "UNIQUE" in indice_oferta and "'pendente'" in indice_oferta
+        # upgrade em banco com dados existentes
+        conn.rollback()  # encerra a transação implícita das leituras acima
+        with conn.begin():
+            conn.execute(text(
+                "insert into usuarios (nome, email, senha_hash, perfil, ativo, tentativas_falhas) "
+                "values ('Maria', 'm@t.com', 'x', 'paciente', true, 0)"
+            ))
+            conn.execute(text(
+                "insert into unidades (nome, nome_busca, endereco, cep, telefone, abertura, fechamento, "
+                "dias_funcionamento, ativa) values ('Centro', 'centro', 'Rua A', '66000000', '91', "
+                "'07:00', '19:00', '{0,1,2,3,4,5}', true)"
+            ))
+            conn.execute(text("insert into especialidades (nome, nome_busca) values ('Cardio', 'cardio')"))
+            conn.execute(text(
+                "insert into tipos_consulta (especialidade_id, nome, duracao_min, preco_centavos) "
+                "values (1, 'Consulta', 30, 25000)"
+            ))
+            conn.execute(text(
+                "insert into profissionais (nome, nome_busca, conselho, registro_numero, registro_uf, "
+                "biografia, ativo) values ('Dr. A', 'dr a', 'CRM', '10000', 'PA', '', true)"
+            ))
+            conn.execute(text(
+                "insert into consultas (paciente_id, profissional_id, unidade_id, tipo_consulta_id, inicio, "
+                "fim, status, forma_pagamento, preco_centavos, remarcacoes, criado_por_id) "
+                "values (1, 1, 1, 1, now() + interval '1 day', now() + interval '1 day 30 minutes', "
+                "'cancelada_paciente', 'particular', 25000, 0, 1)"
+            ))
+            conn.execute(text(
+                "insert into inscricoes_espera (paciente_id, especialidade_id, data_inicio, data_fim, "
+                "status) values (1, 1, '2026-10-12', '2026-10-18', 'ativa')"
+            ))
+            conn.execute(text(
+                "insert into ofertas_vaga (inscricao_id, consulta_origem_id, profissional_id, unidade_id, "
+                "tipo_consulta_id, inicio, fim, status, expira_em) "
+                "values (1, 1, 1, 1, 1, now() + interval '1 day', now() + interval '1 day 30 minutes', "
+                "'pendente', now() + interval '12 hours')"
+            ))
+            conn.execute(text(
+                "insert into notificacoes (usuario_id, tipo, titulo, texto, consulta_id, oferta_id) "
+                "values (1, 'oportunidade_vaga', 'Oportunidade', 'texto', 1, 1)"
+            ))
+        assert conn.execute(text("select count(*) from consultas")).scalar_one() == 1
+    # downgrade com notificação do tipo novo: falha esperada, transacional e sem estado parcial
+    assert _alembic(url_migracao, "downgrade", REVISAO_AVALIACOES, check=False).returncode != 0
+    with _conectar(url_migracao).connect() as conn:
+        assert "oportunidade_vaga" in _definicao_check_tipo(conn)  # nada foi alterado
+    # sem a linha do tipo novo, o downgrade restaura tudo
+    with _conectar(url_migracao).begin() as conn:
+        conn.execute(text("delete from notificacoes where tipo = 'oportunidade_vaga'"))
+    _alembic(url_migracao, "downgrade", REVISAO_AVALIACOES)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "inscricoes_espera")
+        assert not _tabela_existe(conn, "ofertas_vaga")
+        assert "oferta_id" not in _colunas_de(conn, "notificacoes")
+        assert "oportunidade_vaga" not in _definicao_check_tipo(conn)
+        assert conn.execute(text("select count(*) from consultas")).scalar_one() == 1
 
 
 def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):

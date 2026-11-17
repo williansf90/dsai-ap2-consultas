@@ -25,6 +25,10 @@ MODELOS = {
         "titulo": "Atendimento concluído",
         "texto": "Sua consulta com {profissional} em {data_hora} foi concluída. Conte como foi o atendimento e avalie em Minhas consultas.",
     },
+    "oportunidade_vaga": {
+        "titulo": "Oportunidade na lista de espera",
+        "texto": "Surgiu um horário com {profissional} ({tipo_consulta}) em {data_hora}, na unidade {unidade}. Aceite até {prazo}. O horário não fica reservado enquanto você decide.",
+    },
 }
 
 

@@ -19,11 +19,13 @@ def criar(
     tipo: str,
     consulta_id: int | None = None,
     variaveis: dict | None = None,
+    oferta_id: int | None = None,
 ) -> Notificacao:
     """Insere sem commit: a notificação participa da transação de quem chama."""
     titulo, texto = textos.renderizar(tipo, variaveis or {})
     notificacao = Notificacao(
-        usuario_id=usuario_id, tipo=tipo, titulo=titulo, texto=texto, consulta_id=consulta_id
+        usuario_id=usuario_id, tipo=tipo, titulo=titulo, texto=texto,
+        consulta_id=consulta_id, oferta_id=oferta_id,
     )
     db.add(notificacao)
     return notificacao
@@ -61,6 +63,12 @@ def notificar_consulta_realizada(db: Session, paciente: Usuario, consulta: Consu
         "profissional": consulta.profissional.nome,
         "data_hora": consulta.inicio,
     })
+
+
+def notificar_oferta_vaga(
+    db: Session, paciente_id: int, consulta_id: int, oferta_id: int, variaveis: dict
+) -> Notificacao:
+    return criar(db, paciente_id, "oportunidade_vaga", consulta_id, variaveis=variaveis, oferta_id=oferta_id)
 
 
 # ---------- central do usuário ----------

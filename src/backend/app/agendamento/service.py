@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid5
 
@@ -29,6 +30,21 @@ DURACAO_BLOQUEIO_WEB = timedelta(days=30)
 MSG_INDISPONIVEL = "Horário não está mais disponível."
 EQUIPE = ("recepcao", "admin")
 
+# constraints violadas em corridas conhecidas; as de oferta são tratadas em espera/service.py
+CONSTRAINT_CONSULTA_ATIVA = "uq_consultas_profissional_inicio_ativa"
+CONSTRAINT_OFERTA_PENDENTE_INICIO = "uq_ofertas_pendentes_inicio"
+CONSTRAINT_OFERTA_INSCRICAO_VAGA = "uq_ofertas_inscricao_vaga"
+
+
+def _nome_constraint(exc: IntegrityError) -> str | None:
+    """Nome da constraint violada, quando o driver informa (psycopg: exc.orig.diag)."""
+    diag = getattr(getattr(exc, "orig", None), "diag", None)
+    nome = getattr(diag, "constraint_name", None) if diag is not None else None
+    if nome:
+        return nome
+    busca = re.search(r'"(uq_[a-z_]+)"', str(getattr(exc, "orig", exc)))
+    return busca.group(1) if busca else None
+
 # transições permitidas: status atual -> próximos possíveis
 TRANSICOES: dict[str, set[str]] = {
     "marcada": {"confirmada", "cancelada_paciente", "cancelada_clinica", "faltou"},
@@ -59,6 +75,26 @@ def obter_consulta(db: Session, consulta_id: int, usuario: Usuario) -> Consulta:
         or (usuario.perfil == "profissional" and consulta.profissional.usuario_id == usuario.id)
     )
     if not permitido:
+        raise NaoEncontrado("Consulta não encontrada.")
+    return consulta
+
+
+def obter_para_transicao(db: Session, consulta_id: int) -> Consulta:
+    """Consulta com SELECT ... FOR UPDATE OF consultas: serializa pedidos simultâneos e
+    garante a leitura do estado atual após o lock.
+
+    Dois pedidos concorrentes para a mesma consulta são serializados; o segundo lê o
+    status já atualizado e é recusado (RegraViolada → 422). O `of=Consulta` evita o erro
+    do PostgreSQL com os joins eager (lazy="joined") e o `populate_existing` descarta o
+    estado antigo do identity map, impedindo transição baseada em leitura obsoleta.
+    """
+    consulta = db.scalar(
+        select(Consulta)
+        .where(Consulta.id == consulta_id)
+        .with_for_update(of=Consulta)
+        .execution_options(populate_existing=True)
+    )
+    if consulta is None:
         raise NaoEncontrado("Consulta não encontrada.")
     return consulta
 
@@ -119,8 +155,10 @@ def _horario_livre(db: Session, profissional: Profissional, duracao_min: int, in
 
 
 def _criar(db: Session, autor: Usuario, paciente: Usuario, dados: MarcarIn, remarcacoes: int = 0,
-           origem_id: int | None = None) -> Consulta:
-    """Valida e insere sem commit. O lock no profissional serializa pedidos simultâneos."""
+           origem_id: int | None = None, oferta_id: int | None = None) -> Consulta:
+    """Valida e insere sem commit. O lock no profissional serializa pedidos simultâneos.
+    `oferta_id` identifica a oferta de lista de espera sendo consumida, para não
+    invalidá-la quando o agendamento ocupar o intervalo."""
     if dados.forma_pagamento != "particular":
         raise RegraViolada("No momento só aceitamos pagamento particular.")
     profissional = db.scalar(
@@ -144,6 +182,10 @@ def _criar(db: Session, autor: Usuario, paciente: Usuario, dados: MarcarIn, rema
     )
     db.add(consulta)
     db.flush()
+    # lista de espera: o intervalo recém-ocupado invalida convites pendentes sobrepostos
+    from app.espera import service as espera
+
+    espera.invalidar_ofertas_sobrepostas(db, profissional.id, inicio, fim, exceto_oferta_id=oferta_id)
     db.add(HistoricoStatus(consulta_id=consulta.id, de_status=None, para_status="marcada",
                            usuario_id=autor.id, em=agora_utc()))
     return consulta
@@ -167,7 +209,11 @@ def _commit(db: Session) -> None:
         db.commit()
     except IntegrityError as exc:  # rede de segurança: índice único parcial
         db.rollback()
-        raise Conflito(MSG_INDISPONIVEL) from exc
+        # apenas o conflito esperado de agendamento vira 409; duplicidades de oferta são
+        # tratadas em savepoint (espera/service.py) e erros inesperados não são mascarados
+        if _nome_constraint(exc) == CONSTRAINT_CONSULTA_ATIVA:
+            raise Conflito(MSG_INDISPONIVEL) from exc
+        raise
 
 
 def marcar(db: Session, autor: Usuario, dados: MarcarIn) -> Consulta:
@@ -214,27 +260,45 @@ def _cancelar_sem_commit(db: Session, consulta: Consulta, autor: Usuario) -> Non
 
 
 def cancelar(db: Session, consulta: Consulta, autor: Usuario) -> Consulta:
-    _cancelar_sem_commit(db, consulta, autor)
+    # lista de espera: expira ofertas vencidas antes de qualquer escrita nesta sessão
+    from app.espera import service as espera
+
+    espera.processar(db)
+    # ordem única de locks (M1): primeiro a linha da consulta, com releitura do estado
+    # sob o lock; o flush do UPDATE vem antes do lock do profissional. O perdedor de uma
+    # corrida enxerga o estado novo e recebe conflito controlado (RegraViolada → 422).
+    alvo = obter_para_transicao(db, consulta.id)
+    _cancelar_sem_commit(db, alvo, autor)
+    db.flush()  # envia o UPDATE da consulta antes de bloquear o profissional
     if autor.perfil in EQUIPE:
-        paciente = db.get(Usuario, consulta.paciente_id)
-        notificar_consulta_cancelada_clinica(db, paciente, consulta)
-    db.commit()
-    return consulta
+        paciente = db.get(Usuario, alvo.paciente_id)
+        notificar_consulta_cancelada_clinica(db, paciente, alvo)
+    espera.liberar_vaga(db, alvo)  # na mesma transação: vaga vira oportunidade
+    _commit(db)
+    return alvo
 
 
 def remarcar(db: Session, consulta: Consulta, autor: Usuario, inicio: datetime, unidade_id: int | None) -> Consulta:
     """Cancela a original e marca a nova numa transação: se a nova falhar, nada muda."""
-    if consulta.remarcacoes >= MAX_REMARCACOES:
+    # lista de espera: expira ofertas vencidas antes de qualquer escrita nesta sessão
+    from app.espera import service as espera
+
+    espera.processar(db)
+    # mesma ordem de locks do cancelar (M1): linha da consulta primeiro, com releitura
+    # do estado; o perdedor de uma corrida recebe conflito controlado, nunca deadlock.
+    alvo = obter_para_transicao(db, consulta.id)
+    if alvo.remarcacoes >= MAX_REMARCACOES:
         raise RegraViolada("Esta consulta já foi remarcada 2 vezes.")
-    paciente = db.get(Usuario, consulta.paciente_id)
-    dados = MarcarIn(profissional_id=consulta.profissional_id, unidade_id=unidade_id or consulta.unidade_id,
-                     tipo_consulta_id=consulta.tipo_consulta_id, inicio=inicio,
-                     forma_pagamento=consulta.forma_pagamento, paciente_id=paciente.id)
+    paciente = db.get(Usuario, alvo.paciente_id)
+    dados = MarcarIn(profissional_id=alvo.profissional_id, unidade_id=unidade_id or alvo.unidade_id,
+                     tipo_consulta_id=alvo.tipo_consulta_id, inicio=inicio,
+                     forma_pagamento=alvo.forma_pagamento, paciente_id=paciente.id)
     try:
-        _cancelar_sem_commit(db, consulta, autor)
-        db.flush()
-        nova = _criar(db, autor, paciente, dados, remarcacoes=consulta.remarcacoes + 1, origem_id=consulta.id)
-        notificar_consulta_remarcada(db, paciente, consulta, nova)
+        _cancelar_sem_commit(db, alvo, autor)
+        db.flush()  # lock da consulta na ordem correta, antes do profissional
+        espera.liberar_vaga(db, alvo)  # horário antigo vira oportunidade
+        nova = _criar(db, autor, paciente, dados, remarcacoes=alvo.remarcacoes + 1, origem_id=alvo.id)
+        notificar_consulta_remarcada(db, paciente, alvo, nova)
     except Exception:
         db.rollback()
         raise

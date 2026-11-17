@@ -3,7 +3,11 @@ import Sino from "@/features/notificacoes/Sino";
 import { useAuth, type Perfil } from "./auth";
 
 const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
-  paciente: [{ para: "/minhas-consultas", rotulo: "Minhas consultas" }],
+  paciente: [
+    { para: "/minhas-consultas", rotulo: "Minhas consultas" },
+    { para: "/espera/inscricoes", rotulo: "Lista de espera" },
+    { para: "/espera/ofertas", rotulo: "Minhas oportunidades" },
+  ],
   profissional: [
     { para: "/profissional/agenda", rotulo: "Minha agenda" },
     { para: "/profissional/disponibilidade", rotulo: "Disponibilidade" },
@@ -12,6 +16,7 @@ const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
   recepcao: [
     { para: "/recepcao/agendar", rotulo: "Marcar para paciente" },
     { para: "/recepcao/fila", rotulo: "Fila do dia" },
+    { para: "/recepcao/espera", rotulo: "Lista de espera" },
   ],
   admin: [
     { para: "/admin/unidades", rotulo: "Unidades" },
@@ -19,6 +24,7 @@ const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
     { para: "/admin/profissionais", rotulo: "Profissionais" },
     { para: "/admin/feriados", rotulo: "Feriados" },
     { para: "/recepcao/fila", rotulo: "Fila do dia" },
+    { para: "/recepcao/espera", rotulo: "Lista de espera" },
     { para: "/admin/recepcao", rotulo: "Vínculos da recepção" },
   ],
 };
