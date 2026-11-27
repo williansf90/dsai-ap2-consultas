@@ -61,15 +61,19 @@ export default function AgendaProfissional() {
             {doDia.length === 0 ? (
               <p className="suave">Nenhuma consulta.</p>
             ) : (
-              <ul>
+              <ul className="agenda-lista">
                 {doDia.map((c) => (
-                  <li key={c.id} className="acoes">
-                    <strong>
-                      {formatarHora(c.inicio)}–{formatarHora(c.fim)}
-                    </strong>
-                    <span>{c.paciente.nome}</span>
-                    <span className="suave">
-                      {c.tipo_consulta.nome} · {c.unidade.nome}
+                  <li key={c.id} className="agenda-item">
+                    <span className="agenda-horario">
+                      <strong>
+                        {formatarHora(c.inicio)}–{formatarHora(c.fim)}
+                      </strong>
+                    </span>
+                    <span className="agenda-info">
+                      <span className="agenda-paciente">{c.paciente.nome}</span>
+                      <span className="suave">
+                        {c.tipo_consulta.nome} · {c.unidade.nome}
+                      </span>
                     </span>
                     <span className={`status status-${c.status}`}>{ROTULO_STATUS[c.status] ?? c.status}</span>
                     <AcoesAtendimento consulta={c} />

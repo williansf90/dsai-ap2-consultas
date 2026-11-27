@@ -61,10 +61,13 @@ export default function AdminFeriados() {
         <ErroAdmin erro={criar.error} />
       </Secao>
       <Secao titulo="Cadastrados">
-        <ul>
+        <ul className="lista-bloqueios">
           {feriados?.map((f) => (
-            <li key={f.id} className="acoes">
-              {f.data.split("-").reverse().join("/")} — {f.nome} ({nomeUnidade(f.unidade_id)})
+            <li key={f.id} className="bloqueio-item">
+              <span className="bloqueio-info">
+                <span className="bloqueio-data">{f.data.split("-").reverse().join("/")} — {f.nome}</span>
+                <span className="suave">{nomeUnidade(f.unidade_id)}</span>
+              </span>
               <button className="secundario" onClick={() => remover.mutate(f.id)}>
                 Remover
               </button>

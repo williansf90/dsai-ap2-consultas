@@ -78,7 +78,7 @@ export default function Disponibilidade() {
       <article className="cartao">
         <h2>Grade semanal</h2>
         <div className="tabela-rolagem">
-          <table>
+          <table className="tabela">
             <thead>
               <tr>
                 <th>Dia</th>
@@ -147,10 +147,15 @@ export default function Disponibilidade() {
 
       <article className="cartao">
         <h2>Bloqueios (férias, congressos)</h2>
-        <ul>
+        <ul className="lista-bloqueios">
           {bloqueios?.map((b) => (
-            <li key={b.id} className="acoes">
-              {formatarDataHora(b.inicio)} até {formatarDataHora(b.fim)} — {b.motivo}
+            <li key={b.id} className="bloqueio-item">
+              <span className="bloqueio-info">
+                <span className="bloqueio-data">
+                  {formatarDataHora(b.inicio)} até {formatarDataHora(b.fim)}
+                </span>
+                <span className="suave">{b.motivo}</span>
+              </span>
               <button className="secundario" onClick={() => removerBloqueio.mutate(b.id)}>
                 Remover
               </button>

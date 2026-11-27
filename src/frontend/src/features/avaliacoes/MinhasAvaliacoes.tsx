@@ -28,14 +28,12 @@ export default function MinhasAvaliacoes() {
       {data && data.total_avaliacoes === 0 && <EstadoVazio titulo="Você ainda não recebeu avaliações." />}
       {data && data.total_avaliacoes > 0 && (
         <>
-          <article className="cartao">
-            <p className="acoes">
-              <Estrelas nota={data.nota_media ?? 0} />
-              <strong>Nota média {data.nota_media?.toFixed(1)}</strong>
-              <span className="suave">
-                {data.total_avaliacoes} {data.total_avaliacoes === 1 ? "avaliação" : "avaliações"}
-              </span>
-            </p>
+          <article className="painel-media">
+            <Estrelas nota={data.nota_media ?? 0} />
+            <strong>Nota média {data.nota_media?.toFixed(1)}</strong>
+            <span className="suave">
+              {data.total_avaliacoes} {data.total_avaliacoes === 1 ? "avaliação" : "avaliações"}
+            </span>
           </article>
           {data.itens.map((a) => (
             <article key={a.id} className="cartao">

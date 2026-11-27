@@ -990,6 +990,198 @@ th {
     transition: none;
   }
 }
+
+/* ---------- profissional, recepção e administração (Fase 7) ---------- */
+
+/* agenda do profissional */
+.agenda-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agenda-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: var(--mc-esp-3);
+  align-items: center;
+  padding: var(--mc-esp-3) 0;
+  border-bottom: 1px solid var(--mc-borda);
+}
+.agenda-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.agenda-horario {
+  font-variant-numeric: tabular-nums;
+}
+.agenda-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.agenda-paciente {
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .agenda-item {
+    grid-template-columns: 1fr;
+  }
+  .agenda-item .acoes {
+    width: 100%;
+  }
+}
+
+/* ações de atendimento */
+.acao-atendimento {
+  align-items: flex-start;
+}
+.acao-atendimento textarea {
+  width: 100%;
+  min-height: 90px;
+}
+
+/* disponibilidade e feriados */
+.lista-bloqueios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mc-esp-2);
+}
+.bloqueio-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-esp-3);
+  padding: var(--mc-esp-3);
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio-cartao);
+  background: var(--mc-fundo);
+}
+.bloqueio-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* painel de avaliações do profissional */
+.painel-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-esp-5);
+  align-items: center;
+  padding: var(--mc-esp-5);
+  background: var(--mc-navy-900);
+  color: var(--mc-sobre-navy);
+  border-radius: var(--mc-raio-cartao);
+  box-shadow: var(--mc-sombra-sm);
+}
+.painel-media .suave {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* stepper da recepção */
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-esp-2);
+  margin-bottom: var(--mc-esp-4);
+}
+.passo-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-esp-2);
+  padding: var(--mc-esp-2) var(--mc-esp-4) var(--mc-esp-2) var(--mc-esp-2);
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio-pilula);
+  background: var(--mc-superficie);
+  color: var(--mc-suave);
+  font-size: 0.875rem;
+}
+.passo-stepper .passo-numero {
+  width: 24px;
+  height: 24px;
+  font-size: 0.75rem;
+}
+.passo-stepper.ativo {
+  border-color: var(--mc-teal-700);
+  background: var(--mc-teal-50);
+  color: var(--mc-teal-700);
+  font-weight: 600;
+}
+
+/* fila do dia */
+.fila-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mc-esp-2);
+  margin: 0 0 var(--mc-esp-2);
+}
+.fila-horario {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.fila-paciente {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.fila-item p {
+  margin: 0 0 var(--mc-esp-2);
+}
+.fila-item p:last-child {
+  margin-bottom: 0;
+}
+
+/* painel da lista de espera */
+.painel-item p {
+  margin: 0 0 var(--mc-esp-2);
+}
+.painel-item p:last-child {
+  margin-bottom: 0;
+}
+.painel-item-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-esp-2);
+  margin: 0;
+}
+
+/* vínculos da recepção */
+.vinculo-usuario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-esp-3);
+  margin: 0 0 var(--mc-esp-3);
+}
+.vinculo-unidades {
+  margin: 0;
+}
+
+/* tabelas e formulários do admin */
+.cartao h2:first-child {
+  margin-top: 0;
+}
+.tabela th {
+  background: var(--mc-fundo);
+}
+.formulario.duas-colunas {
+  max-width: none;
+}
+@media (min-width: 768px) {
+  .formulario.duas-colunas {
+    grid-template-columns: 1fr 1fr;
+  }
+  .formulario.duas-colunas fieldset {
+    grid-column: 1 / -1;
+  }
+}
 .especialidades-grade {
   list-style: none;
   margin: 0;

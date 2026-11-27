@@ -31,7 +31,7 @@ export default function AcoesAtendimento({ consulta }: { consulta: Consulta }) {
 
   if (consulta.status === "confirmada") {
     return (
-      <span className="acoes">
+      <span className="acoes acao-atendimento">
         <button disabled={chamar.isPending} onClick={() => chamar.mutate()}>
           Chamar
         </button>
@@ -45,7 +45,7 @@ export default function AcoesAtendimento({ consulta }: { consulta: Consulta }) {
   }
   if (consulta.status === "em_atendimento") {
     return (
-      <span className="acoes">
+      <span className="acoes acao-atendimento">
         {aberto ? (
           <>
             <textarea
@@ -77,7 +77,7 @@ export default function AcoesAtendimento({ consulta }: { consulta: Consulta }) {
   }
   if (consulta.status === "realizada") {
     return (
-      <span className="acoes">
+      <span className="acoes acao-atendimento">
         <button className="secundario" onClick={() => setAberto((v) => !v)}>
           {aberto ? "Ocultar anotação" : "Ver anotação"}
         </button>

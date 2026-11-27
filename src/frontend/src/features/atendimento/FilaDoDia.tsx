@@ -68,16 +68,16 @@ export default function FilaDoDia() {
       {itens && itens.length === 0 && !isLoading && <EstadoVazio titulo="Nenhuma consulta neste dia." />}
       <ul>
         {itens?.map((item) => (
-          <li key={item.id} className="cartao">
-            <p className="acoes">
-              <strong>
+          <li key={item.id} className="cartao fila-item">
+            <p className="fila-topo">
+              <strong className="fila-horario">
                 {formatarHora(item.inicio)}–{formatarHora(item.fim)}
               </strong>
-              <span>{item.paciente.nome}</span>
-              <span className="suave">
-                {item.profissional.nome} · {item.tipo_consulta.nome}
-              </span>
+              <span className="fila-paciente">{item.paciente.nome}</span>
               <span className={`status status-${item.status}`}>{ROTULO_STATUS[item.status] ?? item.status}</span>
+            </p>
+            <p className="suave">
+              {item.profissional.nome} · {item.tipo_consulta.nome}
             </p>
             {item.chegada_em && <p className="suave">Chegada: {formatarHora(item.chegada_em)}</p>}
             <p className="acoes">

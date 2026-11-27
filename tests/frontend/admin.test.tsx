@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AdminEspecialidades, { reaisParaCentavos } from "@/features/clinicas/AdminEspecialidades";
 import AdminProfissionais from "@/features/clinicas/AdminProfissionais";
@@ -46,6 +46,8 @@ test("desativar com consultas futuras mostra o 409 com a lista", async () => {
   );
   renderizar(<AdminUnidades />);
   await userEvent.click(await screen.findByRole("button", { name: "Desativar" }));
+  const dialogo = await screen.findByRole("dialog", { name: "Desativar unidade" });
+  await userEvent.click(within(dialogo).getByRole("button", { name: "Confirmar desativação" }));
   const alerta = await screen.findByRole("alert");
   expect(alerta).toHaveTextContent("consultas futuras");
   expect(alerta).toHaveTextContent("Carlos com Dr. João");

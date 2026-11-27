@@ -135,18 +135,18 @@ Como usar:
 
 ## Fase 7 — Modernização de profissional, recepção e administração
 
-- [ ] **29. Profissional** — LM §Modernização
+- [x] **29. Profissional** — LM §Modernização
   AgendaProfissional (linha do tempo, cor por status) com `AcoesAtendimento.tsx` (ações de
   chamar, finalizar com anotação e ver anotação), Disponibilidade (grade por dia, bloqueios),
   MinhasAvaliacoes (média em destaque).
-- [ ] **30. Recepção** — LM §Modernização
+- [x] **30. Recepção** — LM §Modernização
   FilaDoDia (cards por estado), AgendarRecepcao (stepper 1–2–3), PainelEspera (abas com
   contagens).
-- [ ] **31. Administração** — LM §Modernização
+- [x] **31. Administração** — LM §Modernização
   AdminUnidades, AdminEspecialidades, AdminProfissionais, AdminFeriados, VinculosRecepcao e
   ListaAdmin (tabelas respiráveis, ações por linha, formulários em duas colunas, Modal para
   ações destrutivas).
-- [ ] **32. Testes** — LM critérios 12–14
+- [x] **32. Testes** — LM critérios 12–14
   Suites agenda, atendimento, admin e recepcao verdes.
 - [ ] Commit: `profissional-recepcao-admin: modernização visual` (Spec: LM)
 

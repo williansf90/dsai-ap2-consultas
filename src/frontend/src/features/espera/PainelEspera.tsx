@@ -150,10 +150,10 @@ export default function PainelEspera() {
       {dados && dados.itens.length === 0 && <EstadoVazio titulo="Nenhum resultado." />}
       {aba === "inscricoes" &&
         inscricoes?.itens.map((i) => (
-          <article key={i.id} className="cartao">
-            <p className="acoes">
+          <article key={i.id} className="cartao painel-item">
+            <p className="painel-item-topo">
               <strong>{i.paciente.nome}</strong>
-              <span className="suave">{ROTULO_STATUS_INSCRICAO[i.status] ?? i.status}</span>
+              <span className="badge">{ROTULO_STATUS_INSCRICAO[i.status] ?? i.status}</span>
             </p>
             <p>
               {i.especialidade.nome} · {i.tipo_consulta ? i.tipo_consulta.nome : "qualquer tipo"} ·{" "}
@@ -168,10 +168,10 @@ export default function PainelEspera() {
         ))}
       {aba === "ofertas" &&
         ofertas?.itens.map((o) => (
-          <article key={o.id} className="cartao">
-            <p className="acoes">
+          <article key={o.id} className="cartao painel-item">
+            <p className="painel-item-topo">
               <strong>{o.profissional.nome}</strong>
-              <span className="suave">{ROTULO_STATUS_OFERTA[o.status] ?? o.status}</span>
+              <span className="badge">{ROTULO_STATUS_OFERTA[o.status] ?? o.status}</span>
             </p>
             <p>
               {o.especialidade.nome} — {o.tipo_consulta.nome}

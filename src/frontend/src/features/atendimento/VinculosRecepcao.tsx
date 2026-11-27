@@ -39,10 +39,10 @@ export default function VinculosRecepcao() {
       )}
       {(vinculos ?? []).map((v) => (
         <article key={v.usuario.id} className="cartao">
-          <p>
+          <p className="vinculo-usuario">
             <strong>{v.usuario.nome}</strong> <span className="suave">{v.usuario.email}</span>
           </p>
-          <p className="acoes">
+          <p className="acoes vinculo-unidades">
             {(unidades ?? []).map((u) => {
               const ligada = v.unidade_ids.includes(u.id);
               return (

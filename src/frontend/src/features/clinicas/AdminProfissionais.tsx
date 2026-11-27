@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { Filtros } from "@/features/busca/tipos";
 import { api } from "@/shared/api";
+import Modal from "@/shared/ui/Modal";
 import { ErroAdmin, Secao, useListaAdmin } from "./ListaAdmin";
 
 type Profissional = {
@@ -24,6 +25,7 @@ export default function AdminProfissionais() {
   const { data: opcoes } = useQuery({ queryKey: ["filtros"], queryFn: () => api<Filtros>("/publico/filtros") });
   const queryClient = useQueryClient();
   const [form, setForm] = useState(VAZIO);
+  const [desativandoId, setDesativandoId] = useState<number | null>(null);
   const atualizar = () => queryClient.invalidateQueries({ queryKey: ["profissionais"] });
   const criar = useMutation({
     mutationFn: () => api("/profissionais", { method: "POST", body: JSON.stringify(form) }),
@@ -44,7 +46,7 @@ export default function AdminProfissionais() {
         {lista.controles}
         <ErroAdmin erro={desativar.error} />
         <div className="tabela-rolagem">
-          <table>
+          <table className="tabela">
             <thead>
               <tr>
                 <th>Nome</th>
@@ -63,11 +65,11 @@ export default function AdminProfissionais() {
                   <td>{p.unidades.map((u) => u.nome).join(", ")}</td>
                   <td>
                     {p.ativo ? (
-                      <button className="secundario" onClick={() => desativar.mutate(p.id)}>
+                      <button className="secundario" onClick={() => setDesativandoId(p.id)}>
                         Desativar
                       </button>
                     ) : (
-                      "Desativado"
+                      <span className="badge">Desativado</span>
                     )}
                   </td>
                 </tr>
@@ -84,8 +86,7 @@ export default function AdminProfissionais() {
             e.preventDefault();
             criar.mutate();
           }}
-        >
-          <label>
+        >          <label>
             Nome
             <input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} required />
           </label>
@@ -137,6 +138,29 @@ export default function AdminProfissionais() {
           <button type="submit">Cadastrar profissional</button>
         </form>
       </Secao>
+      <Modal
+        aberto={desativandoId !== null}
+        titulo="Desativar profissional"
+        aoFechar={() => setDesativandoId(null)}
+        acoes={
+          <>
+            <button className="secundario" onClick={() => setDesativandoId(null)}>
+              Voltar
+            </button>
+            <button
+              disabled={desativar.isPending}
+              onClick={() => {
+                if (desativandoId !== null) desativar.mutate(desativandoId);
+                setDesativandoId(null);
+              }}
+            >
+              Confirmar desativação
+            </button>
+          </>
+        }
+      >
+        <p>Desativar este profissional? Ele deixa de aparecer na busca e de oferecer horários.</p>
+      </Modal>
     </section>
   );
 }

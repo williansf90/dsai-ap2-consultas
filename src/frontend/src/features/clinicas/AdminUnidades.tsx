@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "@/shared/api";
 import { DIAS } from "@/shared/datas";
+import Modal from "@/shared/ui/Modal";
 import { ErroAdmin, Secao, useListaAdmin } from "./ListaAdmin";
 
 type Unidade = {
@@ -22,6 +23,7 @@ export default function AdminUnidades() {
   const lista = useListaAdmin<Unidade>("unidades");
   const queryClient = useQueryClient();
   const [form, setForm] = useState(VAZIA);
+  const [desativandoId, setDesativandoId] = useState<number | null>(null);
   const atualizar = () => queryClient.invalidateQueries({ queryKey: ["unidades"] });
   const criar = useMutation({
     mutationFn: () => api("/unidades", { method: "POST", body: JSON.stringify(form) }),
@@ -49,7 +51,7 @@ export default function AdminUnidades() {
         {lista.controles}
         <ErroAdmin erro={desativar.error} />
         <div className="tabela-rolagem">
-          <table>
+          <table className="tabela">
             <thead>
               <tr>
                 <th>Nome</th>
@@ -69,10 +71,10 @@ export default function AdminUnidades() {
                   <td>
                     {u.dias_funcionamento.map((d) => DIAS[d].slice(0, 3)).join(", ")} · {u.abertura.slice(0, 5)}–{u.fechamento.slice(0, 5)}
                   </td>
-                  <td>{u.ativa ? "Ativa" : "Desativada"}</td>
+                  <td>{u.ativa ? <span className="badge">Ativa</span> : <span className="badge">Desativada</span>}</td>
                   <td>
                     {u.ativa && (
-                      <button className="secundario" onClick={() => desativar.mutate(u.id)}>
+                      <button className="secundario" onClick={() => setDesativandoId(u.id)}>
                         Desativar
                       </button>
                     )}
@@ -86,7 +88,7 @@ export default function AdminUnidades() {
       </Secao>
       <Secao titulo="Nova unidade">
         <form
-          className="formulario"
+          className="formulario duas-colunas"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             criar.mutate();
@@ -128,6 +130,29 @@ export default function AdminUnidades() {
           <button type="submit">Cadastrar unidade</button>
         </form>
       </Secao>
+      <Modal
+        aberto={desativandoId !== null}
+        titulo="Desativar unidade"
+        aoFechar={() => setDesativandoId(null)}
+        acoes={
+          <>
+            <button className="secundario" onClick={() => setDesativandoId(null)}>
+              Voltar
+            </button>
+            <button
+              disabled={desativar.isPending}
+              onClick={() => {
+                if (desativandoId !== null) desativar.mutate(desativandoId);
+                setDesativandoId(null);
+              }}
+            >
+              Confirmar desativação
+            </button>
+          </>
+        }
+      >
+        <p>Desativar esta unidade? Os profissionais vinculados deixam de oferecer horários nela.</p>
+      </Modal>
     </section>
   );
 }

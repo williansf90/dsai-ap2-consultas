@@ -74,9 +74,31 @@ export default function AgendarRecepcao() {
     );
   }
 
+  const etapa = !paciente ? 1 : !horario ? 2 : 3;
+
   return (
     <section>
       <h1>Marcar para paciente</h1>
+      <div className="stepper" aria-label="Etapas do agendamento">
+        <span className={`passo-stepper${etapa === 1 ? " ativo" : ""}`}>
+          <span className="passo-numero" aria-hidden="true">
+            1
+          </span>
+          Paciente
+        </span>
+        <span className={`passo-stepper${etapa === 2 ? " ativo" : ""}`}>
+          <span className="passo-numero" aria-hidden="true">
+            2
+          </span>
+          Profissional e horário
+        </span>
+        <span className={`passo-stepper${etapa === 3 ? " ativo" : ""}`}>
+          <span className="passo-numero" aria-hidden="true">
+            3
+          </span>
+          Confirmar
+        </span>
+      </div>
       <article className="cartao">
         <h2>1. Paciente</h2>
         {paciente ? (
