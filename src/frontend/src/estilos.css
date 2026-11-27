@@ -835,6 +835,161 @@ th {
   font-weight: 600;
   text-align: right;
 }
+
+/* ---------- área do paciente (Fase 6) ---------- */
+
+/* abas como segmented control */
+.abas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--mc-esp-1);
+  padding: var(--mc-esp-1);
+  margin-bottom: var(--mc-esp-3);
+  background: var(--mc-borda);
+  border-radius: var(--mc-raio-pilula);
+}
+.abas button {
+  padding: var(--mc-esp-2) var(--mc-esp-4);
+  border-radius: var(--mc-raio-pilula);
+}
+.abas button:not(.secundario) {
+  background: var(--mc-superficie);
+  color: var(--mc-teal-700);
+  box-shadow: var(--mc-sombra-sm);
+}
+.abas button.secundario {
+  background: transparent;
+  border-color: transparent;
+  color: var(--mc-suave);
+}
+
+/* cartão de consulta */
+.cartao-consulta {
+  display: grid;
+  gap: var(--mc-esp-3);
+}
+.consulta-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-esp-2);
+  margin: 0;
+  padding-bottom: var(--mc-esp-3);
+  border-bottom: 1px solid var(--mc-borda);
+}
+.consulta-data {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.consulta-corpo p {
+  margin: 0 0 var(--mc-esp-1);
+}
+.consulta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-esp-2);
+  justify-content: flex-end;
+  padding-top: var(--mc-esp-3);
+  border-top: 1px solid var(--mc-borda);
+}
+
+/* notificações */
+.notificacao {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--mc-esp-3);
+  align-items: start;
+}
+.notificacao-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--mc-raio-pilula);
+  background: var(--mc-teal-50);
+  color: var(--mc-teal-700);
+}
+.notificacao-corpo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.notificacao.nao-lida {
+  background: var(--mc-teal-50);
+}
+
+/* oportunidades da lista de espera */
+.cartao-pendente {
+  border-color: var(--mc-teal-700);
+  box-shadow: var(--mc-sombra-md);
+}
+.contagem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-esp-1);
+  padding: 2px 10px;
+  border-radius: var(--mc-raio-pilula);
+  background: var(--mc-teal-50);
+  color: var(--mc-teal-700);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* inscrições na lista de espera */
+.cartao-inscricao {
+  display: grid;
+  gap: var(--mc-esp-2);
+}
+.cartao-inscricao p {
+  margin: 0;
+}
+.inscricao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-esp-2);
+  margin: 0;
+}
+.nota-formulario {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--mc-esp-3);
+  border-radius: var(--mc-raio-controle);
+  background: var(--mc-teal-50);
+  color: var(--mc-teal-700);
+  font-size: var(--mc-tam-caption);
+}
+
+/* avaliações */
+.estrelas.seletor button {
+  transition: transform 0.12s ease;
+}
+.estrelas.seletor button:hover {
+  transform: scale(1.12);
+}
+.contador {
+  margin: 0;
+  color: var(--mc-suave);
+  font-size: var(--mc-tam-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* remarcação */
+.resumo-original {
+  margin: 0 0 var(--mc-esp-4);
+}
+.resumo-original p {
+  margin: 0 0 var(--mc-esp-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estrelas.seletor button {
+    transition: none;
+  }
+}
 .especialidades-grade {
   list-style: none;
   margin: 0;

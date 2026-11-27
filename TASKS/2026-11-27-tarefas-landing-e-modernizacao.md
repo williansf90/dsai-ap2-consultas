@@ -119,17 +119,17 @@ Como usar:
 
 ## Fase 6 — Modernização da área do paciente
 
-- [ ] **24. Minhas consultas** — LM §Modernização
+- [x] **24. Minhas consultas** — LM §Modernização
   Cards com data/hora em destaque, badge de status, abas segmented, Modal de cancelamento;
   comprovante PDF, exportação .ics e avaliação preservados.
-- [ ] **25. Remarcar** — LM §Modernização
+- [x] **25. Remarcar** — LM §Modernização
   Visual do seletor + resumo.
-- [ ] **26. Notificações** — LM §Modernização
+- [x] **26. Notificações** — LM §Modernização
   Central acionável; sino com ícone SVG e contador.
-- [ ] **27. Lista de espera** — LM §Modernização
+- [x] **27. Lista de espera** — LM §Modernização
   Formulário em card destacado; inscrições com critérios e status; oportunidades com contagem
   regressiva em destaque.
-- [ ] **28. Testes** — LM critérios 12–14
+- [x] **28. Testes** — LM critérios 12–14
   Suites agendamento, remarcar, notificacoes, espera e avaliacoes verdes.
 - [ ] Commit: `paciente: modernização visual das telas` (Spec: LM)
 

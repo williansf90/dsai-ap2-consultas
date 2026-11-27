@@ -55,7 +55,7 @@ export default function AvaliacaoForm({
           placeholder="Conte como foi o atendimento…"
         />
       </label>
-      <p className="suave">
+      <p className="contador">
         {comentario.length}/{LIMITE_COMENTARIO}
       </p>
       {enviar.error && (

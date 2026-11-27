@@ -140,7 +140,7 @@ export default function InscricaoForm({ aoCriar }: { aoCriar: () => void }) {
       <button type="submit" disabled={criar.isPending}>
         {criar.isPending ? "Inscrevendo…" : "Entrar na lista de espera"}
       </button>
-      <p className="suave" style={{ gridColumn: "1 / -1" }}>
+      <p className="nota-formulario">
         Limite de 5 inscrições ativas. A inscrição não garante o agendamento: você será avisado quando surgir um horário compatível.
       </p>
     </form>

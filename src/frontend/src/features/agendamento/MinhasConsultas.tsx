@@ -18,18 +18,20 @@ function temEventos(texto: string): boolean {
 
 export function CartaoConsulta({ consulta, acoes }: { consulta: Consulta; acoes?: React.ReactNode }) {
   return (
-    <article className="cartao" id={`consulta-${consulta.id}`}>
-      <p className="acoes">
-        <strong>{formatarDataHora(consulta.inicio)}</strong>
+    <article className="cartao cartao-consulta" id={`consulta-${consulta.id}`}>
+      <p className="consulta-cabecalho">
+        <strong className="consulta-data">{formatarDataHora(consulta.inicio)}</strong>
         <span className={`status status-${consulta.status}`}>{ROTULO_STATUS[consulta.status] ?? consulta.status}</span>
       </p>
-      <p>
-        {consulta.profissional.nome} · {consulta.tipo_consulta.nome}
-      </p>
-      <p className="suave">
-        {consulta.unidade.nome} — {consulta.unidade.endereco} · {formatarPreco(consulta.preco_centavos)}
-      </p>
-      {acoes}
+      <div className="consulta-corpo">
+        <p>
+          <strong>{consulta.profissional.nome}</strong> · {consulta.tipo_consulta.nome}
+        </p>
+        <p className="suave">
+          {consulta.unidade.nome} — {consulta.unidade.endereco} · {formatarPreco(consulta.preco_centavos)}
+        </p>
+      </div>
+      {acoes && <div className="consulta-acoes">{acoes}</div>}
     </article>
   );
 }

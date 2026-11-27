@@ -83,7 +83,11 @@ export default function Oportunidades() {
         const vencidaNaTela = o.status === "pendente" && new Date(o.expira_em).getTime() <= agora;
         const pendente = o.status === "pendente" && !vencidaNaTela;
         return (
-          <article key={o.id} id={`oferta-${o.id}`} className={`cartao${ofertaFoco === String(o.id) ? " oferta-foco" : ""}`}>
+          <article
+            key={o.id}
+            id={`oferta-${o.id}`}
+            className={`cartao${pendente ? " cartao-pendente" : ""}${ofertaFoco === String(o.id) ? " oferta-foco" : ""}`}
+          >
             <p className="acoes">
               <strong>{o.profissional.nome}</strong>
               <span className={`status status-${pendente ? "marcada" : "realizada"}`}>
@@ -99,7 +103,7 @@ export default function Oportunidades() {
             {pendente ? (
               <>
                 <p className="acoes">
-                  <span className="suave">{contarRegressiva(o.expira_em, agora)}</span>
+                  <span className="contagem">{contarRegressiva(o.expira_em, agora)}</span>
                 </p>
                 <p className="suave">O horário não fica reservado enquanto você decide.</p>
                 <p className="acoes">

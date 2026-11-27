@@ -47,10 +47,13 @@ export default function Remarcar() {
   return (
     <section className="cartao">
       <h1>Remarcar consulta</h1>
-      <p>
-        Atual: {formatarDataHora(consulta.inicio)} com {consulta.profissional.nome} ({consulta.tipo_consulta.nome}).
-      </p>
-      <p className="suave">Remarcações usadas: {consulta.remarcacoes} de 2.</p>
+      <div className="alerta alerta-aviso resumo-original">
+        <p>
+          <strong>Consulta atual:</strong> {formatarDataHora(consulta.inicio)} com {consulta.profissional.nome} (
+          {consulta.tipo_consulta.nome}).
+        </p>
+        <p className="suave">Remarcações usadas: {consulta.remarcacoes} de 2.</p>
+      </div>
       <SeletorHorarios
         profissionalId={consulta.profissional.id}
         tipoConsultaId={consulta.tipo_consulta.id}

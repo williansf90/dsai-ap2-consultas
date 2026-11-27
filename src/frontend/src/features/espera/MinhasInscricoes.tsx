@@ -39,10 +39,10 @@ export default function MinhasInscricoes() {
       )}
       {data && data.length === 0 && <EstadoVazio titulo="Você ainda não tem inscrições na lista de espera." />}
       {data?.map((i) => (
-        <article key={i.id} className="cartao">
-          <p className="acoes">
+        <article key={i.id} className="cartao cartao-inscricao">
+          <p className="inscricao-topo">
             <strong>{i.especialidade.nome}</strong>
-            <span className="suave">{ROTULO_STATUS_INSCRICAO[i.status] ?? i.status}</span>
+            <span className="badge">{ROTULO_STATUS_INSCRICAO[i.status] ?? i.status}</span>
           </p>
           <p>
             {i.tipo_consulta ? i.tipo_consulta.nome : "Qualquer tipo compatível"} ·{" "}

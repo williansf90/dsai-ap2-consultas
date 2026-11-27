@@ -4,11 +4,24 @@ import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
 import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Icone, { type NomeIcone } from "@/shared/ui/Icone";
 import Paginacao from "@/shared/ui/Paginacao";
 import Spinner from "@/shared/ui/Spinner";
 import type { ListaNotificacoes, Notificacao } from "./tipos";
 
 const POR_PAGINA = 20;
+
+const ICONES_NOTIFICACAO: Record<string, NomeIcone> = {
+  consulta_marcada: "calendario",
+  consulta_remarcada: "calendario",
+  consulta_cancelada: "alerta",
+  consulta_realizada: "check",
+  oportunidade_vaga: "relogio",
+};
+
+function iconeDeNotificacao(tipo: string): NomeIcone {
+  return ICONES_NOTIFICACAO[tipo] ?? "sino";
+}
 
 /** Central de notificações do paciente: listar, marcar como lida (no clique) e marcar todas. */
 export default function CentralNotificacoes() {
@@ -73,9 +86,14 @@ export default function CentralNotificacoes() {
           className={`cartao notificacao${n.lida_em ? "" : " nao-lida"}`}
           onClick={() => abrir(n)}
         >
-          <span className="notificacao-titulo">{n.titulo}</span>
-          <span className="suave">{formatarDataHora(n.criado_em)}</span>
-          <span className="notificacao-texto">{n.texto}</span>
+          <span className="notificacao-icone" aria-hidden="true">
+            <Icone nome={iconeDeNotificacao(n.tipo)} tamanho={18} />
+          </span>
+          <span className="notificacao-corpo">
+            <span className="notificacao-titulo">{n.titulo}</span>
+            <span className="suave">{formatarDataHora(n.criado_em)}</span>
+            <span className="notificacao-texto">{n.texto}</span>
+          </span>
         </button>
       ))}
       {data && <Paginacao pagina={data.pagina} paginas={data.paginas} aoMudar={setPagina} />}
