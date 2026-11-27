@@ -59,19 +59,19 @@ Como usar:
 
 ## Fase 3 — Busca pública e apresentação de profissionais
 
-- [ ] **11. Hero com busca real** — LM §Landing Page
+- [x] **11. Hero com busca real** — LM §Landing Page
   Título e subtítulo exatos; reutiliza `FormularioBusca` (filtros → `/busca` na URL).
-- [ ] **12. Seção Especialidades** — LM §Landing Page
+- [x] **12. Seção Especialidades** — LM §Landing Page
   `GET /api/publico/filtros` + `shared/especialidades.ts` (mapa nome → ícone, fallback genérico);
   clique → `/busca?especialidade_id=…`; estado vazio.
-- [ ] **13. Seção Profissionais** — LM §Landing Page
+- [x] **13. Seção Profissionais** — LM §Landing Page
   Cards reais de `GET /api/publico/profissionais`: foto (fallback de iniciais), especialidades,
   nota média, total de avaliações, unidades, link `/profissionais/:id`; estado vazio.
-- [ ] **14. Backend aditivo: `total_avaliacoes`** — LM §Ajuste mínimo de contrato público
+- [x] **14. Backend aditivo: `total_avaliacoes`** — LM §Ajuste mínimo de contrato público
   `app/busca/schemas.py` + `app/busca/service.py` (valor já calculado em `reputacoes()`).
   Testes backend em `test_busca.py`: campo presente e correto; 0 sem avaliações; contrato antigo
   preservado.
-- [ ] **15. Visual novo de busca e perfil público** — LM §Modernização
+- [x] **15. Visual novo de busca e perfil público** — LM §Modernização
   `features/busca/ResultadosBusca.tsx` e `features/clinicas/PaginaProfissional.tsx` com cards,
   foto/fallback, nota e total.
   Testes: `busca.test.tsx` estendido (total exibido; fallback de foto).

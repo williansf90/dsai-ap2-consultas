@@ -30,6 +30,7 @@ class ResultadoBusca(BaseModel):
     especialidades: list[str]
     unidades: list[str]
     nota_media: float | None
+    total_avaliacoes: int
     preco_centavos: int | None
     tipo_consulta_id: int | None
     proximo_horario: ProximoHorario | None

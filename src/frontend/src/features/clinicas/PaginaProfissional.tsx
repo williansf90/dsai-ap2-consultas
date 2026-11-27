@@ -5,8 +5,10 @@ import SeletorHorarios, { type HorarioLivre } from "@/features/agenda/SeletorHor
 import { Estrelas } from "@/features/avaliacoes/Estrelas";
 import type { PaginaAvaliacoes } from "@/features/avaliacoes/tipos";
 import { api } from "@/shared/api";
+import AvatarProfissional from "@/shared/AvatarProfissional";
 import { formatarDataHora, formatarPreco } from "@/shared/datas";
 import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Icone from "@/shared/ui/Icone";
 import Spinner from "@/shared/ui/Spinner";
 
 type Tipo = { id: number; nome: string; duracao_min: number; preco_centavos: number };
@@ -58,15 +60,26 @@ export default function PaginaProfissional() {
   return (
     <section>
       <article className="cartao">
-        <h1>{prof.nome}</h1>
-        <p className="suave">{prof.registro}</p>
-        <p>{prof.especialidades.map((e) => e.nome).join(", ")}</p>
-        <p>{prof.biografia}</p>
+        <div className="perfil-topo">
+          <AvatarProfissional nome={prof.nome} fotoUrl={prof.foto_url} tamanho={88} />
+          <div>
+            <h1>{prof.nome}</h1>
+            <p className="suave">{prof.registro}</p>
+            <p>{prof.especialidades.map((e) => e.nome).join(", ")}</p>
+          </div>
+        </div>
+        {prof.biografia && <p>{prof.biografia}</p>}
         <h2>Onde atende</h2>
-        <ul>
+        <ul className="unidades-lista">
           {prof.unidades.map((u) => (
             <li key={u.id}>
-              <strong>{u.nome}</strong> — {u.endereco} · {u.telefone}
+              <span className="unidade-nome">
+                <Icone nome="localizacao" tamanho={16} />
+                <strong>{u.nome}</strong>
+              </span>
+              <span className="suave">
+                {u.endereco} · {u.telefone}
+              </span>
             </li>
           ))}
         </ul>

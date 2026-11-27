@@ -19,12 +19,12 @@ const pagina = {
   itens: [
     {
       id: 10, nome: "Dr. João Souza", foto_url: null, especialidades: ["Cardiologia"], unidades: ["Unidade Centro"],
-      nota_media: null, preco_centavos: 25000, tipo_consulta_id: 3,
+      nota_media: 4.5, total_avaliacoes: 12, preco_centavos: 25000, tipo_consulta_id: 3,
       proximo_horario: { inicio: "2026-10-07T11:00:00Z", unidade_id: 5, unidade_nome: "Unidade Centro" }, aviso: null,
     },
     {
       id: 11, nome: "Dr. Sem Agenda", foto_url: null, especialidades: ["Cardiologia"], unidades: ["Unidade Centro"],
-      nota_media: null, preco_centavos: 25000, tipo_consulta_id: 3, proximo_horario: null,
+      nota_media: null, total_avaliacoes: 0, preco_centavos: 25000, tipo_consulta_id: 3, proximo_horario: null,
       aviso: "sem horários nos próximos 30 dias",
     },
   ],
@@ -66,6 +66,16 @@ test("resultados leem os filtros da URL e mostram próximo horário e aviso", as
   expect(screen.getByText(/Próximo horário: 07\/10\/2026, 08:00/)).toBeInTheDocument();
   expect(screen.getByText("sem horários nos próximos 30 dias")).toBeInTheDocument();
   expect(screen.getByLabelText("Nome ou especialidade")).toHaveValue("joao");
+});
+
+test("resultados mostram nota e total reais; sem avaliações não exibe estrelas artificiais", async () => {
+  mockFetch(...rotasApi);
+  renderizar(<ResultadosBusca />, { rota: "/busca" });
+  expect(await screen.findByText("Dr. João Souza")).toBeInTheDocument();
+  expect(screen.getByText(/Nota 4\.5/)).toBeInTheDocument();
+  expect(screen.getByText("(12 avaliações)")).toBeInTheDocument();
+  expect(screen.getByText("Ainda sem avaliações")).toBeInTheDocument();
+  expect(screen.getAllByRole("img", { name: /Nota/ })).toHaveLength(1);
 });
 
 test("trocar a ordenação atualiza a URL", async () => {

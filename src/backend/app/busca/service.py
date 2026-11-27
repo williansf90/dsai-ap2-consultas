@@ -102,6 +102,7 @@ def buscar(db: Session, filtro: Filtro) -> dict:
                 "especialidades": [e.nome for e in prof.especialidades],
                 "unidades": [u.nome for u in prof.unidades if filtro.unidade_id in (None, u.id)],
                 "nota_media": notas.get(prof.id, (None, 0))[0],
+                "total_avaliacoes": notas.get(prof.id, (None, 0))[1],
                 "preco_centavos": _menor_preco(prof, filtro.especialidade_id),
                 "tipo_consulta_id": tipo.id if tipo else None,
                 "proximo_horario": proximo

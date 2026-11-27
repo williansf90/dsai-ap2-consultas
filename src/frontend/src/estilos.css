@@ -791,3 +791,156 @@ th {
   align-items: center;
   gap: var(--mc-esp-1);
 }
+
+/* ---------- busca, especialidades e profissionais (Fase 3) ---------- */
+.hero-busca {
+  max-width: 880px;
+  margin-inline: auto;
+}
+.hero .formulario.cartao {
+  text-align: left;
+  box-shadow: var(--mc-sombra-lg);
+}
+.secao-alerta {
+  display: grid;
+  gap: var(--mc-esp-3);
+  justify-items: start;
+  max-width: 640px;
+  margin-inline: auto;
+}
+.secao-alerta p {
+  margin: 0;
+}
+.especialidades-grade {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mc-esp-3);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+.especialidades-grade > li {
+  min-width: 0;
+}
+.cartao-especialidade {
+  display: grid;
+  gap: var(--mc-esp-3);
+  justify-items: center;
+  text-align: center;
+  padding: var(--mc-esp-5) var(--mc-esp-4);
+  background: var(--mc-superficie);
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio-cartao);
+  box-shadow: var(--mc-sombra-sm);
+  color: var(--mc-texto);
+  text-decoration: none;
+  font-weight: 500;
+}
+.cartao-especialidade:hover {
+  border-color: var(--mc-teal-700);
+  color: var(--mc-teal-700);
+}
+.cartao-especialidade-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--mc-raio-pilula);
+  background: var(--mc-teal-50);
+  color: var(--mc-teal-700);
+}
+.cartoes-profissionais {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mc-esp-4);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.cartoes-profissionais > li {
+  min-width: 0;
+}
+.cartoes-profissionais .cartao {
+  margin-bottom: 0;
+}
+.cartao-profissional {
+  display: grid;
+  gap: var(--mc-esp-3);
+  align-content: start;
+}
+.cartao-profissional-topo {
+  display: flex;
+  gap: var(--mc-esp-3);
+  align-items: center;
+  min-width: 0;
+}
+.cartao-profissional-topo > div {
+  min-width: 0;
+}
+.cartao-profissional-topo h2,
+.cartao-profissional-topo h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+.cartao-profissional-topo p {
+  margin: 0;
+}
+.cartao-profissional-nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mc-esp-2);
+}
+.secao-mais {
+  display: flex;
+  justify-content: center;
+  margin: var(--mc-esp-5) 0 0;
+}
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mc-raio-pilula);
+  object-fit: cover;
+  background: var(--mc-teal-50);
+}
+.avatar-fallback {
+  color: var(--mc-teal-700);
+  font-weight: 600;
+  font-size: 1.1em;
+}
+.perfil-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-esp-4);
+  align-items: flex-start;
+}
+.perfil-topo > div {
+  min-width: 0;
+}
+.perfil-topo h1 {
+  margin: 0 0 var(--mc-esp-1);
+}
+.perfil-topo p {
+  margin: 0 0 var(--mc-esp-1);
+}
+.unidades-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mc-esp-2);
+}
+.unidades-lista li {
+  display: grid;
+  gap: 2px;
+}
+.unidade-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-esp-2);
+  color: var(--mc-teal-700);
+}

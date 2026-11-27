@@ -8,6 +8,7 @@ export type ResultadoBusca = {
   especialidades: string[];
   unidades: string[];
   nota_media: number | null;
+  total_avaliacoes: number;
   preco_centavos: number | null;
   tipo_consulta_id: number | null;
   proximo_horario: { inicio: string; unidade_id: number; unidade_nome: string } | null;

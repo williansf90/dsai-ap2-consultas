@@ -5,6 +5,7 @@ from datetime import datetime, time
 import pytest
 
 from app.agenda.models import GradeHorario
+from app.avaliacoes.models import Avaliacao
 from app.clinicas.models import Profissional
 from app.core.tempo import FUSO_LOCAL, Relogio
 from app.core.texto import normalizar
@@ -138,3 +139,49 @@ def test_busca_com_200_profissionais_responde_em_menos_de_1_segundo(client, db, 
     r = buscar(client, nome="cardiologia")
     assert relogio_real.perf_counter() - inicio < 1.0
     assert r["total"] == 203
+
+
+# ---------- total de avaliações (contrato aditivo) ----------
+
+
+def _avaliacoes_de_demo(db, paciente, profissionais, c):
+    """Duas avaliações (4 e 5) por profissional, em consultas realizadas."""
+    for i, prof in enumerate(profissionais):
+        for j, nota in enumerate((4, 5)):
+            consulta = criar_consulta(db, paciente, prof, c["centro"], c["cardio"].tipos[0],
+                                      local(f"2026-10-06 {8 + i:02d}:{j * 30:02d}"), status="realizada")
+            db.add(Avaliacao(consulta_id=consulta.id, nota=nota))
+    db.commit()
+
+
+def test_busca_devolve_total_de_avaliacoes_real(client, db, c):
+    _avaliacoes_de_demo(db, criar_usuario(db), [c["joao"]], c)
+    item = next(i for i in buscar(client, nome="joao")["itens"] if i["nome"] == "Dr. João Souza")
+    assert item["total_avaliacoes"] == 2
+    assert item["nota_media"] == 4.5
+
+
+def test_busca_sem_avaliacoes_devolve_total_zero_e_media_nula(client, c):
+    item = next(i for i in buscar(client)["itens"] if i["nome"] == "Dr. João Souza")
+    assert item["total_avaliacoes"] == 0
+    assert item["nota_media"] is None
+
+
+def test_reputacao_na_busca_sem_consultas_por_profissional(client, db, c):
+    """A agregação é em lote: a busca mantém um número fixo de consultas SQL
+    mesmo com vários profissionais avaliados (sem N+1)."""
+    from sqlalchemy import event
+
+    _avaliacoes_de_demo(db, criar_usuario(db), [c["joao"], c["maria"], c["sem"]], c)
+    total = []
+
+    def contador(conn, cursor, statement, parameters, context, executemany):
+        total.append(statement)
+
+    alvo = db.get_bind()
+    event.listen(alvo, "before_cursor_execute", contador)
+    try:
+        buscar(client, nome="cardiologia")
+    finally:
+        event.remove(alvo, "before_cursor_execute", contador)
+    assert len(total) <= 10
