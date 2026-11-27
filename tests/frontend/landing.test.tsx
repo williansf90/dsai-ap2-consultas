@@ -38,6 +38,69 @@ function rotasLanding() {
   ];
 }
 
+const PERFIL_JOAO = {
+  id: 10, nome: "Dr. João Souza", registro: "CRM 123/PA", foto_url: null, biografia: "Cardiologista.",
+  especialidades: [
+    {
+      id: 1, nome: "Cardiologia", tipos: [
+        { id: 3, nome: "Consulta", duracao_min: 30, preco_centavos: 25000 },
+        { id: 6, nome: "Retorno", duracao_min: 30, preco_centavos: 18000 },
+      ],
+    },
+  ],
+  unidades: [
+    { id: 5, nome: "Unidade Centro", endereco: "Rua A", telefone: "91" },
+    { id: 7, nome: "Unidade Norte", endereco: "Rua B", telefone: "91" },
+  ],
+  nota_media: 4.5, total_avaliacoes: 12,
+};
+
+const PERFIL_MARIA = {
+  id: 11, nome: "Dra. Maria Lima", registro: "CRM 456/PA", foto_url: null, biografia: "Pediatra.",
+  especialidades: [
+    { id: 2, nome: "Pediatria", tipos: [{ id: 4, nome: "Consulta", duracao_min: 30, preco_centavos: 20000 }] },
+  ],
+  unidades: [{ id: 7, nome: "Unidade Norte", endereco: "Rua B", telefone: "91" }],
+  nota_media: null, total_avaliacoes: 0,
+};
+
+// 08:00 e 23:30 (SP) do dia 07/10 na unidade 5; 08:00 (SP) do dia 08/10 na unidade 7
+const HORARIOS_DOIS_DIAS = [
+  { inicio: "2026-10-07T11:00:00Z", fim: "2026-10-07T11:30:00Z", unidade_id: 5 },
+  { inicio: "2026-10-08T02:30:00Z", fim: "2026-10-08T03:00:00Z", unidade_id: 5 },
+  { inicio: "2026-10-08T11:00:00Z", fim: "2026-10-08T11:30:00Z", unidade_id: 7 },
+];
+
+function rotasHorarios(horarios: unknown[]) {
+  return [
+    ...rotasLanding(),
+    (url: string) => (url.endsWith("/publico/profissionais/10") ? { corpo: PERFIL_JOAO } : undefined),
+    (url: string) => (url.endsWith("/publico/profissionais/11") ? { corpo: PERFIL_MARIA } : undefined),
+    (url: string) => (url.includes("/horarios-livres") ? { corpo: horarios } : undefined),
+  ];
+}
+
+function rotasExtrasComConfirmar() {
+  return [...rotasExtras, <Route key="confirmar" path="/agendar/confirmar" element={<MostraUrl />} />];
+}
+
+function renderizarComHorarios(horarios: unknown[]) {
+  mockFetch(...rotasHorarios(horarios));
+  return renderizar(
+    <Routes>
+      <Route element={<PublicoLayout />}>
+        <Route path="/" element={<Landing />} />
+      </Route>
+    </Routes>,
+    { rota: "/", extras: rotasExtrasComConfirmar() },
+  );
+}
+
+async function escolherProfissional(id: string) {
+  await screen.findByRole("option", { name: /Dr\./ }); // aguarda a lista carregar
+  await userEvent.selectOptions(screen.getByLabelText("Profissional"), id);
+}
+
 function MostraUrl() {
   const local = useLocation();
   return <p data-testid="url">{local.pathname + local.search}</p>;
@@ -202,8 +265,165 @@ test("seções usam apenas dados reais da API — sem conteúdo fictício", asyn
   renderizarPublica();
   await screen.findByRole("heading", { name: "Dr. João Souza" });
   expect(screen.queryByText(/aparecerão aqui/)).not.toBeInTheDocument();
-  expect(screen.getByText("A consulta de horários livres chega na próxima etapa.")).toBeInTheDocument();
+  expect(screen.getByText("Escolha um profissional para ver os horários livres.")).toBeInTheDocument();
   expect(screen.queryByText(/Dr\. Fulano/)).not.toBeInTheDocument();
+});
+
+// ---------- seção de horários disponíveis ----------
+
+test("seção de horários lista profissionais reais e carrega tipos e unidades compatíveis", async () => {
+  renderizarComHorarios(HORARIOS_DOIS_DIAS);
+  await escolherProfissional("10");
+  await screen.findByRole("button", { name: /08:00/ });
+  expect(screen.getByRole("option", { name: "Dr. João Souza — Cardiologia" })).toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "Dra. Maria Lima — Pediatria" })).toBeInTheDocument();
+  const tipo = screen.getByLabelText("Tipo de consulta");
+  expect(tipo).toHaveValue("3");
+  expect(within(tipo).getByRole("option", { name: /Cardiologia — Consulta/ })).toBeInTheDocument();
+  expect(within(tipo).getByRole("option", { name: /Cardiologia — Retorno/ })).toBeInTheDocument();
+  expect(within(tipo).queryByRole("option", { name: /Pediatria/ })).not.toBeInTheDocument();
+  const unidade = screen.getByLabelText("Unidade de atendimento");
+  expect(unidade).toHaveValue("5");
+  expect(within(unidade).getByRole("option", { name: "Unidade Centro" })).toBeInTheDocument();
+  expect(within(unidade).getByRole("option", { name: "Unidade Norte" })).toBeInTheDocument();
+});
+
+test("tipos e unidades incompatíveis não aparecem para outro profissional", async () => {
+  renderizarComHorarios(HORARIOS_DOIS_DIAS);
+  await escolherProfissional("10");
+  await screen.findByRole("button", { name: /08:00/ });
+  await escolherProfissional("11");
+  const tipo = screen.getByLabelText("Tipo de consulta");
+  expect(tipo).toHaveValue("4");
+  expect(within(tipo).queryByRole("option", { name: /Cardiologia/ })).not.toBeInTheDocument();
+  const unidade = screen.getByLabelText("Unidade de atendimento");
+  expect(unidade).toHaveValue("7");
+  expect(within(unidade).queryByRole("option", { name: "Unidade Centro" })).not.toBeInTheDocument();
+});
+
+test("alterar o profissional limpa horário e CTA", async () => {
+  renderizarComHorarios(HORARIOS_DOIS_DIAS);
+  await escolherProfissional("10");
+  await userEvent.click(await screen.findByRole("button", { name: /08:00/ }));
+  expect(screen.getByRole("button", { name: "Agendar consulta" })).toBeInTheDocument();
+  await escolherProfissional("11");
+  expect(screen.queryByRole("button", { name: "Agendar consulta" })).not.toBeInTheDocument();
+});
+
+test("horários livres vêm da API e são agrupados por dia em São Paulo", async () => {
+  const fetch = mockFetch(...rotasHorarios(HORARIOS_DOIS_DIAS));
+  renderizar(
+    <Routes>
+      <Route element={<PublicoLayout />}>
+        <Route path="/" element={<Landing />} />
+      </Route>
+    </Routes>,
+    { rota: "/", extras: rotasExtrasComConfirmar() },
+  );
+  await escolherProfissional("10");
+  const dia = await screen.findByRole("region", { name: /07\/10/ });
+  expect(within(dia).getByRole("button", { name: /08:00/ })).toBeInTheDocument();
+  expect(within(dia).getByRole("button", { name: /23:30/ })).toBeInTheDocument(); // 02:30Z vira 23:30 do dia 07 em SP
+  const chamada = fetch.mock.calls.map((c) => String(c[0])).find((u) => u.includes("/horarios-livres"));
+  expect(chamada).toContain("tipo_consulta_id=3");
+});
+
+test("horário selecionado ganha estado visual e o CTA navega com os quatro parâmetros", async () => {
+  renderizarComHorarios(HORARIOS_DOIS_DIAS);
+  await escolherProfissional("10");
+  const chip = await screen.findByRole("button", { name: /08:00/ });
+  await userEvent.click(chip);
+  expect(chip).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Agendar consulta" }));
+  expect(await screen.findByTestId("url")).toHaveTextContent(
+    "/agendar/confirmar?profissional=10&tipo=3&unidade=5&inicio=2026-10-07T11%3A00%3A00Z",
+  );
+});
+
+test("URLSearchParams preserva o ISO 8601 completo, inclusive o + de offsets positivos", async () => {
+  renderizarComHorarios([{ inicio: "2026-10-07T11:00:00+01:00", fim: "2026-10-07T11:30:00+01:00", unidade_id: 5 }]);
+  await escolherProfissional("10");
+  await userEvent.click(await screen.findByRole("button", { name: /07:00/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Agendar consulta" }));
+  expect(await screen.findByTestId("url")).toHaveTextContent(
+    "/agendar/confirmar?profissional=10&tipo=3&unidade=5&inicio=2026-10-07T11%3A00%3A00%2B01%3A00",
+  );
+});
+
+test("alterar o tipo de consulta refaz a consulta de horários", async () => {
+  const fetch = mockFetch(...rotasHorarios(HORARIOS_DOIS_DIAS));
+  renderizar(
+    <Routes>
+      <Route element={<PublicoLayout />}>
+        <Route path="/" element={<Landing />} />
+      </Route>
+    </Routes>,
+    { rota: "/", extras: rotasExtrasComConfirmar() },
+  );
+  await escolherProfissional("10");
+  await screen.findByRole("button", { name: /08:00/ });
+  await userEvent.selectOptions(screen.getByLabelText("Tipo de consulta"), "6");
+  await screen.findByRole("button", { name: /08:00/ });
+  const chamadas = fetch.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/horarios-livres"));
+  expect(chamadas.at(-1)).toContain("tipo_consulta_id=6");
+});
+
+test("selecionar a unidade filtra os horários daquela unidade", async () => {
+  renderizarComHorarios(HORARIOS_DOIS_DIAS);
+  await escolherProfissional("10");
+  await screen.findByRole("button", { name: /08:00/ });
+  expect(screen.queryByRole("button", { name: /Unidade Norte/ })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("Unidade de atendimento"), "7");
+  const chipNorte = await screen.findByRole("button", { name: /Unidade Norte/ });
+  expect(chipNorte).toHaveTextContent("08:00");
+  expect(screen.queryByRole("button", { name: /23:30/ })).not.toBeInTheDocument();
+});
+
+test("erro na disponibilidade mostra tentar novamente", async () => {
+  mockFetch(
+    ...rotasLanding(),
+    (url: string) => (url.endsWith("/publico/profissionais/10") ? { corpo: PERFIL_JOAO } : undefined),
+    (url: string) =>
+      url.includes("/horarios-livres")
+        ? { status: 500, corpo: { detail: "Erro no servidor. Tente novamente em instantes." } }
+        : undefined,
+  );
+  renderizar(
+    <Routes>
+      <Route element={<PublicoLayout />}>
+        <Route path="/" element={<Landing />} />
+      </Route>
+    </Routes>,
+    { rota: "/", extras: rotasExtrasComConfirmar() },
+  );
+  await escolherProfissional("10");
+  const alerta = await screen.findByRole("alert");
+  expect(alerta).toHaveTextContent("Erro no servidor");
+  expect(within(alerta).getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+});
+
+test("ausência de horários mostra estado vazio e não gera CTA", async () => {
+  renderizarComHorarios([]);
+  await escolherProfissional("10");
+  expect(
+    await screen.findByText("Sem horários livres para os filtros escolhidos nos próximos 30 dias."),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Agendar consulta" })).not.toBeInTheDocument();
+});
+
+test("selecionar um horário não cria consulta automaticamente", async () => {
+  const fetch = mockFetch(...rotasHorarios(HORARIOS_DOIS_DIAS));
+  renderizar(
+    <Routes>
+      <Route element={<PublicoLayout />}>
+        <Route path="/" element={<Landing />} />
+      </Route>
+    </Routes>,
+    { rota: "/", extras: rotasExtrasComConfirmar() },
+  );
+  await escolherProfissional("10");
+  await userEvent.click(await screen.findByRole("button", { name: /08:00/ }));
+  expect(fetch.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
 });
 
 test("layout autenticado preserva menus, identificação e sair", async () => {

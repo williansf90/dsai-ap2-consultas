@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/shared/api";
 import { diaLocal, formatarData, formatarHora } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Spinner from "@/shared/ui/Spinner";
 
 export type HorarioLivre = { inicio: string; fim: string; unidade_id: number };
 
@@ -10,6 +12,8 @@ type Props = {
   unidades: { id: number; nome: string }[];
   selecionado: HorarioLivre | null;
   aoSelecionar: (horario: HorarioLivre) => void;
+  /** Opcional: filtra os horários reais da API para uma unidade (client-side). */
+  unidadeId?: number | null;
 };
 
 function intervalo(): { de: string; ate: string } {
@@ -27,9 +31,16 @@ export function agruparPorDia(horarios: HorarioLivre[]): [string, HorarioLivre[]
   return [...grupos.entries()];
 }
 
-export default function SeletorHorarios({ profissionalId, tipoConsultaId, unidades, selecionado, aoSelecionar }: Props) {
+export default function SeletorHorarios({
+  profissionalId,
+  tipoConsultaId,
+  unidades,
+  selecionado,
+  aoSelecionar,
+  unidadeId,
+}: Props) {
   const { de, ate } = intervalo();
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["horarios", profissionalId, tipoConsultaId, de],
     queryFn: () =>
       api<HorarioLivre[]>(
@@ -37,18 +48,30 @@ export default function SeletorHorarios({ profissionalId, tipoConsultaId, unidad
       ),
   });
   const nomeUnidade = (id: number) => unidades.find((u) => u.id === id)?.nome ?? "";
+  const horarios = unidadeId == null ? data : (data ?? []).filter((h) => h.unidade_id === unidadeId);
 
-  if (isLoading) return <p className="suave">Carregando horários…</p>;
-  if (error) return <p className="erro">{(error as Error).message}</p>;
-  if (!data?.length) return <p className="suave">Sem horários livres nos próximos 30 dias.</p>;
+  if (isLoading) return <Spinner rotulo="Carregando horários…" />;
+  if (error) {
+    return (
+      <div className="alerta alerta-erro" role="alert">
+        <p>{(error as Error).message}</p>
+        <button className="botao-terciario" onClick={() => refetch()}>
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
+  if (!horarios?.length) {
+    return <EstadoVazio titulo="Sem horários livres para os filtros escolhidos nos próximos 30 dias." />;
+  }
 
   return (
-    <div>
-      {agruparPorDia(data).map(([dia, horarios]) => (
-        <section key={dia} aria-label={formatarData(horarios[0].inicio)}>
-          <h3>{formatarData(horarios[0].inicio)}</h3>
+    <div className="horarios-lista">
+      {agruparPorDia(horarios).map(([dia, horariosDoDia]) => (
+        <section key={dia} className="horarios-dia" aria-label={formatarData(horariosDoDia[0].inicio)}>
+          <h3>{formatarData(horariosDoDia[0].inicio)}</h3>
           <div className="horarios">
-            {horarios.map((h) => (
+            {horariosDoDia.map((h) => (
               <button
                 key={h.inicio}
                 type="button"

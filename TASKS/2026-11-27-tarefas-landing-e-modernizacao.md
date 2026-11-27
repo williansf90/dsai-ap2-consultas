@@ -79,16 +79,16 @@ Como usar:
 
 ## Fase 4 — Consulta e seleção de horários
 
-- [ ] **16. Seção Horários disponíveis** — LM §Landing Page
+- [x] **16. Seção Horários disponíveis** — LM §Landing Page
   Seletor de profissional (ativos) + tipo de consulta + `SeletorHorarios` reutilizado.
-- [ ] **17. Refino visual do SeletorHorarios** — LM §Design system
+- [x] **17. Refino visual do SeletorHorarios** — LM §Design system
   Chips de horário com estados claros; contrato inalterado (usado por perfil, remarcar e
   recepção).
-- [ ] **18. CTA "Agendar consulta"** — LM RN02
+- [x] **18. CTA "Agendar consulta"** — LM RN02
   Navega para `/agendar/confirmar?profissional=<id>&tipo=<id>&unidade=<id>&inicio=<ISO>` —
   montar a query com `URLSearchParams.set(...)` + `toString()` (o `+` de offsets positivos vira
   `%2B`); **nunca** concatenar o ISO diretamente na query string.
-- [ ] **19. Testes da seção** — LM critérios 5 e 6
+- [x] **19. Testes da seção** — LM critérios 5 e 6
   `landing.test.tsx`: seção carrega horários reais e navega com os 4 parâmetros; agrupamento por
   dia em America/Sao_Paulo (busca.test.tsx já cobre; manter verde).
 - [ ] Commit: `landing: consulta e seleção de horários reais` (Spec: LM)

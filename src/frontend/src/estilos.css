@@ -944,3 +944,49 @@ th {
   gap: var(--mc-esp-2);
   color: var(--mc-teal-700);
 }
+
+/* ---------- seção de horários da Landing (Fase 4) ---------- */
+.horarios-painel {
+  display: grid;
+  gap: var(--mc-esp-5);
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  align-items: start;
+}
+.horarios-filtros {
+  display: grid;
+  gap: var(--mc-esp-3);
+}
+.horarios-resultado {
+  display: grid;
+  gap: var(--mc-esp-4);
+  min-width: 0;
+}
+.horarios-resultado .cartao h3 {
+  margin: 0 0 var(--mc-esp-4);
+}
+.horarios-confirmar {
+  display: grid;
+  gap: var(--mc-esp-3);
+  justify-items: start;
+}
+.horarios-confirmar p {
+  margin: 0;
+}
+.horarios-lista {
+  display: grid;
+  gap: var(--mc-esp-5);
+}
+.horarios-dia h3 {
+  margin: 0 0 var(--mc-esp-3);
+  font-size: 0.875rem;
+  color: var(--mc-suave);
+}
+.horarios button {
+  min-height: 40px;
+  padding: var(--mc-esp-2) var(--mc-esp-4);
+}
+@media (max-width: 767px) {
+  .horarios-painel {
+    grid-template-columns: 1fr;
+  }
+}

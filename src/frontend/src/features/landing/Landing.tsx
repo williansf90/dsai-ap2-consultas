@@ -1,10 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import SeletorHorarios, { type HorarioLivre } from "@/features/agenda/SeletorHorarios";
 import { Estrelas } from "@/features/avaliacoes/Estrelas";
 import FormularioBusca from "@/features/busca/FormularioBusca";
 import type { Filtros, PaginaBusca } from "@/features/busca/tipos";
+import type { ProfissionalPublico } from "@/features/clinicas/PaginaProfissional";
 import { api } from "@/shared/api";
 import AvatarProfissional from "@/shared/AvatarProfissional";
+import { formatarDataHora, formatarPreco } from "@/shared/datas";
 import { iconeDeEspecialidade } from "@/shared/especialidades";
 import EstadoVazio from "@/shared/ui/EstadoVazio";
 import Icone from "@/shared/ui/Icone";
@@ -132,8 +136,152 @@ function SecaoProfissionais() {
   );
 }
 
-/** Landing Page pública (rota `/`). Busca, especialidades e profissionais reais
- * (Fase 3); a seção de horários livres entra na Fase 4 — sem dados fictícios. */
+function SecaoHorarios() {
+  const navegar = useNavigate();
+  const [profissionalId, setProfissionalId] = useState<number | null>(null);
+  const [tipoId, setTipoId] = useState<number | null>(null);
+  const [unidadeId, setUnidadeId] = useState<number | null>(null);
+  const [horario, setHorario] = useState<HorarioLivre | null>(null);
+
+  const profissionais = useQuery({
+    queryKey: ["landing-horarios-profissionais"],
+    queryFn: async () => {
+      const primeira = await api<PaginaBusca>("/publico/profissionais?ordem=proximo&pagina=1");
+      if (primeira.paginas <= 1) return primeira.itens;
+      const restantes = await Promise.all(
+        Array.from({ length: primeira.paginas - 1 }, (_, i) =>
+          api<PaginaBusca>(`/publico/profissionais?ordem=proximo&pagina=${i + 2}`),
+        ),
+      );
+      return [...primeira.itens, ...restantes.flatMap((p) => p.itens)];
+    },
+  });
+
+  const prof = useQuery({
+    queryKey: ["profissional", String(profissionalId)],
+    queryFn: () => api<ProfissionalPublico>(`/publico/profissionais/${profissionalId}`),
+    enabled: Boolean(profissionalId),
+  });
+
+  const tipos = prof.data?.especialidades.flatMap((e) => e.tipos.map((t) => ({ ...t, especialidade: e.nome }))) ?? [];
+  const tipoAtivo = tipoId && tipos.some((t) => t.id === tipoId) ? tipoId : (tipos[0]?.id ?? null);
+  const unidades = prof.data?.unidades ?? [];
+  const unidadeAtiva = unidadeId && unidades.some((u) => u.id === unidadeId) ? unidadeId : (unidades[0]?.id ?? null);
+  const nomeUnidade = (id: number) => unidades.find((u) => u.id === id)?.nome ?? "";
+
+  function agendar() {
+    if (!prof.data || !tipoAtivo || !horario) return;
+    const params = new URLSearchParams();
+    params.set("profissional", String(prof.data.id));
+    params.set("tipo", String(tipoAtivo));
+    params.set("unidade", String(horario.unidade_id));
+    params.set("inicio", horario.inicio);
+    navegar(`/agendar/confirmar?${params.toString()}`);
+  }
+
+  return (
+    <section id="horarios" className="secao secao-alt">
+      <div className="secao-interna">
+        <h2 className="secao-titulo">Horários disponíveis</h2>
+        <p className="secao-subtitulo">Escolha um profissional e veja os horários livres, sem precisar de cadastro.</p>
+        <div className="horarios-painel">
+          <form className="horarios-filtros cartao" onSubmit={(e) => e.preventDefault()}>
+            <label>
+              Profissional
+              <select
+                value={profissionalId ?? ""}
+                onChange={(e) => {
+                  setProfissionalId(e.target.value ? Number(e.target.value) : null);
+                  setTipoId(null);
+                  setUnidadeId(null);
+                  setHorario(null);
+                }}
+              >
+                <option value="">Escolha…</option>
+                {(profissionais.data ?? []).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome} — {p.especialidades.join(", ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tipo de consulta
+              <select
+                value={tipoAtivo ?? ""}
+                disabled={!prof.data}
+                onChange={(e) => {
+                  setTipoId(e.target.value ? Number(e.target.value) : null);
+                  setHorario(null);
+                }}
+              >
+                <option value="">Escolha…</option>
+                {tipos.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.especialidade} — {t.nome} ({t.duracao_min} min, {formatarPreco(t.preco_centavos)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Unidade de atendimento
+              <select
+                value={unidadeAtiva ?? ""}
+                disabled={!prof.data}
+                onChange={(e) => {
+                  setUnidadeId(e.target.value ? Number(e.target.value) : null);
+                  setHorario(null);
+                }}
+              >
+                <option value="">Escolha…</option>
+                {unidades.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {profissionais.error && <ErroComTentativa erro={profissionais.error} aoTentar={() => profissionais.refetch()} />}
+            {prof.error && <ErroComTentativa erro={prof.error} aoTentar={() => prof.refetch()} />}
+          </form>
+          <div className="horarios-resultado">
+            {profissionais.isLoading && <Spinner rotulo="Carregando profissionais…" />}
+            {!profissionalId && !profissionais.isLoading && (
+              <EstadoVazio titulo="Escolha um profissional para ver os horários livres." />
+            )}
+            {profissionalId && !prof.data && !prof.error && <Spinner rotulo="Carregando opções…" />}
+            {prof.data && tipoAtivo && (
+              <div className="cartao">
+                <h3>Horários com {prof.data.nome}</h3>
+                <SeletorHorarios
+                  profissionalId={prof.data.id}
+                  tipoConsultaId={tipoAtivo}
+                  unidades={unidades}
+                  unidadeId={unidadeAtiva}
+                  selecionado={horario}
+                  aoSelecionar={setHorario}
+                />
+              </div>
+            )}
+            {prof.data && horario && (
+              <div className="horarios-confirmar">
+                <p>
+                  <strong>Selecionado:</strong> {formatarDataHora(horario.inicio)} · {nomeUnidade(horario.unidade_id)}
+                </p>
+                <button className="botao grande" onClick={agendar}>
+                  Agendar consulta
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Landing Page pública (rota `/`). Busca, especialidades, profissionais e
+ * horários reais; o fluxo de agendamento em si entra na Fase 5. */
 export default function Landing() {
   const navegar = useNavigate();
   return (
@@ -152,16 +300,7 @@ export default function Landing() {
 
       <SecaoEspecialidades />
       <SecaoProfissionais />
-
-      <section id="horarios" className="secao">
-        <div className="secao-interna">
-          <h2 className="secao-titulo">Horários disponíveis</h2>
-          <p className="secao-subtitulo">Consulte os horários livres sem precisar de cadastro.</p>
-          <div className="placeholder-area">
-            <p>A consulta de horários livres chega na próxima etapa.</p>
-          </div>
-        </div>
-      </section>
+      <SecaoHorarios />
 
       <section id="como-funciona" className="secao secao-alt">
         <div className="secao-interna">
