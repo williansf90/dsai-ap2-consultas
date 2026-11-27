@@ -14,26 +14,26 @@ Como usar:
 
 ## Fase 1 — Design system e identidade visual
 
-- [ ] **01. Tokens e camadas do CSS** — LM §Identidade visual, §Design system
+- [x] **01. Tokens e camadas do CSS** — LM §Identidade visual, §Design system
   `estilos.css` reorganizado em camadas (tokens / base / componentes / utilitários); paleta
   navy/teal/neutros/semânticos; escala de 4 px; raios 8/12/999; sombras sm/md/lg; alturas 40/48;
   breakpoints 640/768/1024/1280; modo escuro por tokens; classes atuais como alias.
   Teste: suítes existentes verdes (visual conferido manualmente).
-- [ ] **02. Tipografia Inter** — LM §Identidade visual
+- [x] **02. Tipografia Inter** — LM §Identidade visual
   `index.html` (Google Fonts, `display=swap`, fallback `system-ui`); tokens de fonte e escala.
-- [ ] **03. Componente de ícones** — LM §Design system
+- [x] **03. Componente de ícones** — LM §Design system
   `shared/ui/Icone.tsx` (SVG inline, viewBox 24); substituir emojis/glifos de ação: Sino (🔔),
   setas da AgendaProfissional (←/→), estrelas (★/☆) em `Estrelas.tsx` e `AvaliacaoForm.tsx`.
   Teste: rótulos acessíveis (`aria-label`/`aria-hidden`) em novo `ui.test.tsx`.
-- [ ] **04. Classes padronizadas de componentes** — LM §Design system
+- [x] **04. Classes padronizadas de componentes** — LM §Design system
   `.botao` (primário/secundário/terciário + estados hover/active/focus-visible/disabled/loading),
   `.campo`, `.badge`, `.alerta`, `.tabela`, `.spinner`.
-- [ ] **05. Modal acessível** — LM §Design system
+- [x] **05. Modal acessível** — LM §Design system
   `shared/ui/Modal.tsx` (`role="dialog"`, foco aprisionado, Escape, backdrop, foco devolvido);
   substituir `window.confirm` em MinhasConsultas (cancelar), MinhasInscricoes (cancelar
   inscrição) e FilaDoDia (marcar falta).
   Testes: `modal.test.tsx` (foco, Escape, aria); suites agendamento/espera/atendimento ajustadas.
-- [ ] **06. Paginação, estado vazio e loading** — LM §Design system
+- [x] **06. Paginação, estado vazio e loading** — LM §Design system
   `shared/ui/{Paginacao,EstadoVazio,Spinner}.tsx`; substituir os 6 blocos de paginação
   (ResultadosBusca, MinhasAvaliacoes, CentralNotificacoes, Oportunidades, PainelEspera,
   ListaAdmin) e os padrões repetidos de vazio/loading.

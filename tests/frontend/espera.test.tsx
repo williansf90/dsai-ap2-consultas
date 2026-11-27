@@ -1,7 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, useLocation } from "react-router-dom";
-import { vi } from "vitest";
 import MinhasInscricoes from "@/features/espera/MinhasInscricoes";
 import Oportunidades from "@/features/espera/Oportunidades";
 import PainelEspera from "@/features/espera/PainelEspera";
@@ -145,8 +144,9 @@ test("lista de inscrições mostra critérios, estado e permite cancelar", async
   expect(await screen.findByText(/Dr\. João Souza/)).toBeInTheDocument();
   expect(screen.getByText("Ativa")).toBeInTheDocument();
   expect(screen.getByText("Cancelada")).toBeInTheDocument();
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   await userEvent.click(screen.getByRole("button", { name: "Cancelar inscrição" }));
+  const dialogo = await screen.findByRole("dialog", { name: "Cancelar inscrição" });
+  await userEvent.click(within(dialogo).getByRole("button", { name: "Confirmar cancelamento" }));
   expect(fetch.mock.calls.some(([u, init]) => String(u).endsWith("/1/cancelar") && init?.method === "POST")).toBe(true);
 });
 

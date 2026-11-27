@@ -2,6 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Paginacao from "@/shared/ui/Paginacao";
+import Spinner from "@/shared/ui/Spinner";
 import { Estrelas } from "./Estrelas";
 import type { MinhasAvaliacoesResumo } from "./tipos";
 
@@ -16,15 +19,13 @@ export default function MinhasAvaliacoes() {
   return (
     <section>
       <h1>Minhas avaliações</h1>
-      {isLoading && <p className="suave">Carregando…</p>}
+      {isLoading && <Spinner />}
       {error && (
         <p role="alert" className="erro">
           {(error as Error).message}
         </p>
       )}
-      {data && data.total_avaliacoes === 0 && (
-        <p className="suave">Você ainda não recebeu avaliações.</p>
-      )}
+      {data && data.total_avaliacoes === 0 && <EstadoVazio titulo="Você ainda não recebeu avaliações." />}
       {data && data.total_avaliacoes > 0 && (
         <>
           <article className="cartao">
@@ -46,19 +47,7 @@ export default function MinhasAvaliacoes() {
               <p className="suave">Consulta de {formatarDataHora(a.consulta_inicio)}</p>
             </article>
           ))}
-          {data.paginas > 1 && (
-            <p className="acoes">
-              <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
-                Anterior
-              </button>
-              <span className="suave">
-                Página {data.pagina} de {data.paginas}
-              </span>
-              <button className="secundario" disabled={pagina >= data.paginas} onClick={() => setPagina(pagina + 1)}>
-                Próxima
-              </button>
-            </p>
-          )}
+          <Paginacao pagina={data.pagina} paginas={data.paginas} aoMudar={setPagina} />
         </>
       )}
     </section>

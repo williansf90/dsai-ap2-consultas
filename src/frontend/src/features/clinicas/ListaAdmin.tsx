@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { api, ErroApi } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
+import Paginacao from "@/shared/ui/Paginacao";
 
 export type Pagina<T> = { itens: T[]; total: number; pagina: number; paginas: number };
 
@@ -36,17 +37,12 @@ export function useListaAdmin<T>(recurso: string) {
     </div>
   );
   const paginacao = consulta.data && (
-    <nav className="acoes" aria-label="Paginação">
-      <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
-        Anterior
-      </button>
-      <span>
-        Página {consulta.data.pagina} de {consulta.data.paginas} · {consulta.data.total} registro(s)
-      </span>
-      <button className="secundario" disabled={pagina >= consulta.data.paginas} onClick={() => setPagina(pagina + 1)}>
-        Próxima
-      </button>
-    </nav>
+    <Paginacao
+      pagina={consulta.data.pagina}
+      paginas={consulta.data.paginas}
+      resumo={`Página ${consulta.data.pagina} de ${consulta.data.paginas} · ${consulta.data.total} registro(s)`}
+      aoMudar={setPagina}
+    />
   );
   return { ...consulta, controles, paginacao };
 }

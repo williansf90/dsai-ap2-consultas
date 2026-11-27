@@ -3,6 +3,9 @@ import { useState } from "react";
 import { ROTULO_STATUS } from "@/features/agendamento/tipos";
 import { api } from "@/shared/api";
 import { diaLocal, formatarHora } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Modal from "@/shared/ui/Modal";
+import Spinner from "@/shared/ui/Spinner";
 import type { FilaItem, UnidadeRef } from "./tipos";
 
 /** Fila do dia da recepção: consultas por unidade, com check-in e falta. Atualiza a cada 30 s. */
@@ -10,6 +13,7 @@ export default function FilaDoDia() {
   const queryClient = useQueryClient();
   const [dia, setDia] = useState(() => diaLocal(new Date().toISOString()));
   const [unidadeId, setUnidadeId] = useState<number | null>(null);
+  const [faltandoId, setFaltandoId] = useState<number | null>(null);
   const { data: unidades } = useQuery({
     queryKey: ["fila", "unidades"],
     queryFn: () => api<UnidadeRef[]>("/fila/unidades"),
@@ -50,7 +54,7 @@ export default function FilaDoDia() {
       {unidades && unidades.length === 0 && (
         <p className="suave">Nenhuma unidade vinculada ao seu acesso.</p>
       )}
-      {isLoading && <p className="suave">Carregando…</p>}
+      {isLoading && <Spinner />}
       {error && (
         <p role="alert" className="erro">
           {(error as Error).message}
@@ -61,7 +65,7 @@ export default function FilaDoDia() {
           {((checkIn.error ?? faltou.error) as Error).message}
         </p>
       )}
-      {itens && itens.length === 0 && !isLoading && <p className="suave">Nenhuma consulta neste dia.</p>}
+      {itens && itens.length === 0 && !isLoading && <EstadoVazio titulo="Nenhuma consulta neste dia." />}
       <ul>
         {itens?.map((item) => (
           <li key={item.id} className="cartao">
@@ -83,13 +87,7 @@ export default function FilaDoDia() {
                 </button>
               )}
               {item.pode_faltou && (
-                <button
-                  className="secundario"
-                  disabled={faltou.isPending}
-                  onClick={() => {
-                    if (window.confirm("Marcar falta nesta consulta?")) faltou.mutate(item.id);
-                  }}
-                >
+                <button className="secundario" disabled={faltou.isPending} onClick={() => setFaltandoId(item.id)}>
                   Marcar falta
                 </button>
               )}
@@ -97,6 +95,32 @@ export default function FilaDoDia() {
           </li>
         ))}
       </ul>
+      <Modal
+        aberto={faltandoId !== null}
+        titulo="Marcar falta"
+        aoFechar={() => setFaltandoId(null)}
+        acoes={
+          <>
+            <button className="secundario" onClick={() => setFaltandoId(null)}>
+              Voltar
+            </button>
+            <button
+              disabled={faltou.isPending}
+              onClick={() => {
+                if (faltandoId !== null) faltou.mutate(faltandoId);
+                setFaltandoId(null);
+              }}
+            >
+              Confirmar falta
+            </button>
+          </>
+        }
+      >
+        <p>
+          Marcar falta nesta consulta? Essa ação fica registrada no histórico e pode afetar o bloqueio por faltas do
+          paciente.
+        </p>
+      </Modal>
     </section>
   );
 }

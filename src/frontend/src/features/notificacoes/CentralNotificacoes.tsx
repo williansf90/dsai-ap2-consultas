@@ -3,6 +3,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Paginacao from "@/shared/ui/Paginacao";
+import Spinner from "@/shared/ui/Spinner";
 import type { ListaNotificacoes, Notificacao } from "./tipos";
 
 const POR_PAGINA = 20;
@@ -51,7 +54,7 @@ export default function CentralNotificacoes() {
           Marcar todas como lidas
         </button>
       </p>
-      {isLoading && <p className="suave">Carregando…</p>}
+      {isLoading && <Spinner />}
       {error && (
         <p role="alert" className="erro">
           {(error as Error).message}
@@ -62,7 +65,7 @@ export default function CentralNotificacoes() {
           {((marcarTodas.error ?? marcarLida.error) as Error).message}
         </p>
       )}
-      {data && lista.length === 0 && <p className="suave">Nenhuma notificação.</p>}
+      {data && lista.length === 0 && <EstadoVazio titulo="Nenhuma notificação." />}
       {lista.map((n) => (
         <button
           key={n.id}
@@ -75,19 +78,7 @@ export default function CentralNotificacoes() {
           <span className="notificacao-texto">{n.texto}</span>
         </button>
       ))}
-      {data && data.paginas > 1 && (
-        <p className="acoes">
-          <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
-            Anterior
-          </button>
-          <span className="suave">
-            Página {data.pagina} de {data.paginas}
-          </span>
-          <button className="secundario" disabled={pagina >= data.paginas} onClick={() => setPagina(pagina + 1)}>
-            Próxima
-          </button>
-        </p>
-      )}
+      {data && <Paginacao pagina={data.pagina} paginas={data.paginas} aoMudar={setPagina} />}
     </section>
   );
 }

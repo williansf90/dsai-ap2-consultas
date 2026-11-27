@@ -1,7 +1,6 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route } from "react-router-dom";
-import { vi } from "vitest";
 import MinhasConsultas from "@/features/agendamento/MinhasConsultas";
 import Remarcar from "@/features/agendamento/Remarcar";
 import { mockFetch, renderizar } from "./apoio";
@@ -39,13 +38,14 @@ test("consulta que não pode ser remarcada mostra aviso", async () => {
 });
 
 test("cancelar em minhas consultas pede confirmação e chama a API", async () => {
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   const fetch = mockFetch(
     (url, init) => (url.endsWith("/consultas/7/cancelar") && init?.method === "POST" ? { corpo: consulta({ status: "cancelada_paciente" }) } : undefined),
     (url) => (url.endsWith("/consultas/minhas") ? { corpo: { proximas: [consulta()], passadas: [] } } : undefined),
   );
   renderizar(<MinhasConsultas />);
   await userEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
-  expect(window.confirm).toHaveBeenCalled();
+  const dialogo = await screen.findByRole("dialog", { name: "Cancelar consulta" });
+  expect(dialogo).toHaveTextContent("Tem certeza de que deseja cancelar esta consulta?");
+  await userEvent.click(within(dialogo).getByRole("button", { name: "Cancelar consulta" }));
   expect(fetch.mock.calls.some(([u, init]) => String(u).endsWith("/consultas/7/cancelar") && init?.method === "POST")).toBe(true);
 });

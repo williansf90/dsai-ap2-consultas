@@ -4,6 +4,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import AvaliacaoForm from "@/features/avaliacoes/AvaliacaoForm";
 import { api, apiDownload, salvarBlob } from "@/shared/api";
 import { formatarDataHora, formatarPreco } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Modal from "@/shared/ui/Modal";
+import Spinner from "@/shared/ui/Spinner";
 import { ROTULO_STATUS, type Consulta } from "./tipos";
 
 type Minhas = { proximas: Consulta[]; passadas: Consulta[] };
@@ -35,6 +38,7 @@ export default function MinhasConsultas() {
   const [aba, setAba] = useState<"proximas" | "passadas">("proximas");
   const [avaliandoId, setAvaliandoId] = useState<number | null>(null);
   const [agradecimentoId, setAgradecimentoId] = useState<number | null>(null);
+  const [cancelandoId, setCancelandoId] = useState<number | null>(null);
   const [params] = useSearchParams();
   const consultaFoco = params.get("consulta");
   const queryClient = useQueryClient();
@@ -105,24 +109,20 @@ export default function MinhasConsultas() {
           {(comprovante.error as Error).message}
         </p>
       )}
-      {isLoading && <p className="suave">Carregando…</p>}
+      {isLoading && <Spinner />}
       {error && <p className="erro">{(error as Error).message}</p>}
       {cancelar.error && (
         <p role="alert" className="erro">
           {(cancelar.error as Error).message}
         </p>
       )}
-      {data && lista.length === 0 && (
-        <p className="suave">
-          {aba === "proximas" ? (
-            <>
-              Nenhuma consulta marcada. <Link to="/busca">Buscar profissionais</Link>
-            </>
-          ) : (
-            "Nenhuma consulta anterior."
-          )}
-        </p>
-      )}
+      {data &&
+        lista.length === 0 &&
+        (aba === "proximas" ? (
+          <EstadoVazio titulo="Nenhuma consulta marcada." acao={<Link to="/busca">Buscar profissionais</Link>} />
+        ) : (
+          <EstadoVazio titulo="Nenhuma consulta anterior." />
+        ))}
       {lista.map((c) => (
         <CartaoConsulta
           key={c.id}
@@ -147,13 +147,7 @@ export default function MinhasConsultas() {
                   </Link>
                 )}
                 {c.pode_cancelar && (
-                  <button
-                    className="secundario"
-                    disabled={cancelar.isPending}
-                    onClick={() => {
-                      if (window.confirm("Cancelar esta consulta?")) cancelar.mutate(c.id);
-                    }}
-                  >
+                  <button className="secundario" onClick={() => setCancelandoId(c.id)}>
                     Cancelar
                   </button>
                 )}
@@ -178,6 +172,29 @@ export default function MinhasConsultas() {
           }
         />
       ))}
+      <Modal
+        aberto={cancelandoId !== null}
+        titulo="Cancelar consulta"
+        aoFechar={() => setCancelandoId(null)}
+        acoes={
+          <>
+            <button className="secundario" onClick={() => setCancelandoId(null)}>
+              Voltar
+            </button>
+            <button
+              disabled={cancelar.isPending}
+              onClick={() => {
+                if (cancelandoId !== null) cancelar.mutate(cancelandoId);
+                setCancelandoId(null);
+              }}
+            >
+              Cancelar consulta
+            </button>
+          </>
+        }
+      >
+        <p>Tem certeza de que deseja cancelar esta consulta? Ela voltará a ficar disponível para outros pacientes.</p>
+      </Modal>
     </section>
   );
 }

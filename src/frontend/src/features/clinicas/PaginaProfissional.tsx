@@ -6,6 +6,8 @@ import { Estrelas } from "@/features/avaliacoes/Estrelas";
 import type { PaginaAvaliacoes } from "@/features/avaliacoes/tipos";
 import { api } from "@/shared/api";
 import { formatarDataHora, formatarPreco } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Spinner from "@/shared/ui/Spinner";
 
 type Tipo = { id: number; nome: string; duracao_min: number; preco_centavos: number };
 export type ProfissionalPublico = {
@@ -37,7 +39,7 @@ export default function PaginaProfissional() {
   });
 
   if (error) return <p className="erro">{(error as Error).message}</p>;
-  if (!prof) return <p className="suave">Carregando…</p>;
+  if (!prof) return <Spinner />;
 
   const tipos = prof.especialidades.flatMap((e) => e.tipos.map((t) => ({ ...t, especialidade: e.nome })));
   const tipoAtual = tipos.find((t) => t.id === tipoId) ?? tipos[0];
@@ -106,7 +108,7 @@ export default function PaginaProfissional() {
       <article className="cartao">
         <h2>Avaliações</h2>
         {prof.total_avaliacoes === 0 ? (
-          <p className="suave">Este profissional ainda não possui avaliações.</p>
+          <EstadoVazio titulo="Este profissional ainda não possui avaliações." />
         ) : (
           <>
             <p className="acoes">

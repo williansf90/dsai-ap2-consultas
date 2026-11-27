@@ -1,13 +1,14 @@
-/** Estrelas de exibição (média) e seletor de nota (formulário). */
+import Icone from "@/shared/ui/Icone";
+
+/** Estrelas de exibição (média) e seletor de nota (formulário), com ícones SVG
+ * do design system — mantém os mesmos rótulos acessíveis de antes. */
 export function Estrelas({ nota, rotulo = true }: { nota: number; rotulo?: boolean }) {
   const texto = `Nota ${nota.toFixed(1)} de 5`;
   const cheias = Math.round(nota);
   return (
     <span className="estrelas" role="img" aria-label={rotulo ? texto : undefined} title={texto}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} aria-hidden="true">
-          {n <= cheias ? "★" : "☆"}
-        </span>
+        <Icone key={n} nome={n <= cheias ? "estrela" : "estrela-vazia"} tamanho={18} />
       ))}
     </span>
   );
@@ -26,7 +27,7 @@ export function SeletorEstrelas({ nota, aoEscolher }: { nota: number | null; aoE
           className={nota !== null && n <= nota ? "escolhida" : ""}
           onClick={() => aoEscolher(n)}
         >
-          {nota !== null && n <= nota ? "★" : "☆"}
+          <Icone nome={nota !== null && n <= nota ? "estrela" : "estrela-vazia"} tamanho={24} />
         </button>
       ))}
     </div>

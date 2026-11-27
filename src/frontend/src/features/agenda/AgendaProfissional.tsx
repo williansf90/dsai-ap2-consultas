@@ -4,6 +4,7 @@ import AcoesAtendimento from "@/features/atendimento/AcoesAtendimento";
 import { ROTULO_STATUS, type Consulta } from "@/features/agendamento/tipos";
 import { api } from "@/shared/api";
 import { diaLocal, formatarData, formatarHora, inicioDaSemana, somarDias } from "@/shared/datas";
+import Icone from "@/shared/ui/Icone";
 import { useMeuCadastro } from "./useMeuCadastro";
 
 type Visao = "dia" | "semana";
@@ -37,11 +38,11 @@ export default function AgendaProfissional() {
           ))}
         </div>
         <button className="secundario" onClick={() => setDia(somarDias(dia, -passo))} aria-label="Anterior">
-          ←
+          <Icone nome="seta-esquerda" />
         </button>
         <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} aria-label="Data" />
         <button className="secundario" onClick={() => setDia(somarDias(dia, passo))} aria-label="Próximo">
-          →
+          <Icone nome="seta-direita" />
         </button>
       </div>
       <p className="acoes suave">

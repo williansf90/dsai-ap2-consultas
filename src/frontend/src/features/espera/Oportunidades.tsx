@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Paginacao from "@/shared/ui/Paginacao";
+import Spinner from "@/shared/ui/Spinner";
 import { ROTULO_STATUS_OFERTA, type Oferta, type Pagina } from "./tipos";
 
 const POR_PAGINA = 10;
@@ -64,7 +67,7 @@ export default function Oportunidades() {
           Consulta marcada! Veja em <Link to="/minhas-consultas">Minhas consultas</Link>.
         </p>
       )}
-      {isLoading && <p className="suave">Carregando…</p>}
+      {isLoading && <Spinner />}
       {error && (
         <p role="alert" className="erro">
           {(error as Error).message}
@@ -75,9 +78,7 @@ export default function Oportunidades() {
           {((aceitar.error ?? recusar.error) as Error).message}
         </p>
       )}
-      {data && itens.length === 0 && (
-        <p className="suave">Você não tem oportunidades na lista de espera.</p>
-      )}
+      {data && itens.length === 0 && <EstadoVazio titulo="Você não tem oportunidades na lista de espera." />}
       {itens.map((o) => {
         const vencidaNaTela = o.status === "pendente" && new Date(o.expira_em).getTime() <= agora;
         const pendente = o.status === "pendente" && !vencidaNaTela;
@@ -120,19 +121,7 @@ export default function Oportunidades() {
           </article>
         );
       })}
-      {data && data.paginas > 1 && (
-        <p className="acoes">
-          <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
-            Anterior
-          </button>
-          <span className="suave">
-            Página {data.pagina} de {data.paginas}
-          </span>
-          <button className="secundario" disabled={pagina >= data.paginas} onClick={() => setPagina(pagina + 1)}>
-            Próxima
-          </button>
-        </p>
-      )}
+      {data && <Paginacao pagina={data.pagina} paginas={data.paginas} aoMudar={setPagina} />}
     </section>
   );
 }

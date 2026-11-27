@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "@/shared/api";
+import Icone from "@/shared/ui/Icone";
 import type { ListaNotificacoes } from "./tipos";
 
 /** Sino do cabeçalho com o total de não lidas; leva à central. */
@@ -17,7 +18,7 @@ export default function Sino() {
       className="sino"
       aria-label={naoLidas ? `Notificações: ${naoLidas} não lidas` : "Notificações"}
     >
-      <span aria-hidden="true">🔔</span>
+      <Icone nome="sino" />
       {naoLidas > 0 && <span className="sino-contador">{naoLidas > 9 ? "9+" : naoLidas}</span>}
     </Link>
   );

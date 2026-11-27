@@ -2,6 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Paginacao from "@/shared/ui/Paginacao";
+import Spinner from "@/shared/ui/Spinner";
 import {
   ROTULO_PERIODO,
   ROTULO_STATUS_INSCRICAO,
@@ -143,8 +146,8 @@ export default function PainelEspera() {
         </label>
         <button type="submit">Filtrar</button>
       </form>
-      {carregando && <p className="suave">Carregando…</p>}
-      {dados && dados.itens.length === 0 && <p className="suave">Nenhum resultado.</p>}
+      {carregando && <Spinner />}
+      {dados && dados.itens.length === 0 && <EstadoVazio titulo="Nenhum resultado." />}
       {aba === "inscricoes" &&
         inscricoes?.itens.map((i) => (
           <article key={i.id} className="cartao">
@@ -178,19 +181,7 @@ export default function PainelEspera() {
             </p>
           </article>
         ))}
-      {dados && dados.paginas > 1 && (
-        <p className="acoes">
-          <button className="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
-            Anterior
-          </button>
-          <span className="suave">
-            Página {dados.pagina} de {dados.paginas}
-          </span>
-          <button className="secundario" disabled={pagina >= dados.paginas} onClick={() => setPagina(pagina + 1)}>
-            Próxima
-          </button>
-        </p>
-      )}
+      {dados && <Paginacao pagina={dados.pagina} paginas={dados.paginas} aoMudar={setPagina} />}
     </section>
   );
 }

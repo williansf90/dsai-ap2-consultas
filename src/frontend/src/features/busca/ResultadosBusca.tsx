@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "@/shared/api";
 import { formatarDataHora, formatarPreco } from "@/shared/datas";
+import Paginacao from "@/shared/ui/Paginacao";
+import Spinner from "@/shared/ui/Spinner";
 import FormularioBusca from "./FormularioBusca";
 import { CAMPOS_FILTRO, type PaginaBusca } from "./tipos";
 
@@ -39,7 +41,7 @@ export default function ResultadosBusca() {
         </label>
         {data && <span className="suave">{data.total} profissional(is) encontrado(s)</span>}
       </div>
-      {isLoading && <p className="suave">Buscando…</p>}
+      {isLoading && <Spinner rotulo="Buscando…" />}
       {error && <p className="erro">{(error as Error).message}</p>}
       {data?.itens.map((p) => (
         <article key={p.id} className="cartao">
@@ -64,27 +66,7 @@ export default function ResultadosBusca() {
           </Link>
         </article>
       ))}
-      {data && data.paginas > 1 && (
-        <nav className="acoes" aria-label="Paginação">
-          <button
-            className="secundario"
-            disabled={data.pagina <= 1}
-            onClick={() => trocar("pagina", String(data.pagina - 1))}
-          >
-            Anterior
-          </button>
-          <span>
-            Página {data.pagina} de {data.paginas}
-          </span>
-          <button
-            className="secundario"
-            disabled={data.pagina >= data.paginas}
-            onClick={() => trocar("pagina", String(data.pagina + 1))}
-          >
-            Próxima
-          </button>
-        </nav>
-      )}
+      {data && <Paginacao pagina={data.pagina} paginas={data.paginas} aoMudar={(p) => trocar("pagina", String(p))} />}
     </section>
   );
 }

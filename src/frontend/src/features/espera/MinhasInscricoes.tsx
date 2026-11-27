@@ -1,12 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
+import EstadoVazio from "@/shared/ui/EstadoVazio";
+import Modal from "@/shared/ui/Modal";
+import Spinner from "@/shared/ui/Spinner";
 import InscricaoForm from "./InscricaoForm";
 import { ROTULO_PERIODO, ROTULO_STATUS_INSCRICAO, type Inscricao } from "./tipos";
 
 /** Lista de espera do paciente: formulário + inscrições com cancelamento. */
 export default function MinhasInscricoes() {
   const queryClient = useQueryClient();
+  const [cancelandoId, setCancelandoId] = useState<number | null>(null);
   const { data, isLoading, error } = useQuery({
     queryKey: ["minhas-inscricoes"],
     queryFn: () => api<Inscricao[]>("/espera/inscricoes"),
@@ -21,7 +26,7 @@ export default function MinhasInscricoes() {
       <h1>Lista de espera</h1>
       <InscricaoForm aoCriar={() => queryClient.invalidateQueries({ queryKey: ["minhas-inscricoes"] })} />
       <h2>Minhas inscrições</h2>
-      {isLoading && <p className="suave">Carregando…</p>}
+      {isLoading && <Spinner />}
       {error && (
         <p role="alert" className="erro">
           {(error as Error).message}
@@ -32,9 +37,7 @@ export default function MinhasInscricoes() {
           {(cancelar.error as Error).message}
         </p>
       )}
-      {data && data.length === 0 && (
-        <p className="suave">Você ainda não tem inscrições na lista de espera.</p>
-      )}
+      {data && data.length === 0 && <EstadoVazio titulo="Você ainda não tem inscrições na lista de espera." />}
       {data?.map((i) => (
         <article key={i.id} className="cartao">
           <p className="acoes">
@@ -52,19 +55,36 @@ export default function MinhasInscricoes() {
           </p>
           {i.status === "ativa" && (
             <p className="acoes">
-              <button
-                className="secundario"
-                disabled={cancelar.isPending}
-                onClick={() => {
-                  if (window.confirm("Cancelar esta inscrição?")) cancelar.mutate(i.id);
-                }}
-              >
+              <button className="secundario" disabled={cancelar.isPending} onClick={() => setCancelandoId(i.id)}>
                 Cancelar inscrição
               </button>
             </p>
           )}
         </article>
       ))}
+      <Modal
+        aberto={cancelandoId !== null}
+        titulo="Cancelar inscrição"
+        aoFechar={() => setCancelandoId(null)}
+        acoes={
+          <>
+            <button className="secundario" onClick={() => setCancelandoId(null)}>
+              Voltar
+            </button>
+            <button
+              disabled={cancelar.isPending}
+              onClick={() => {
+                if (cancelandoId !== null) cancelar.mutate(cancelandoId);
+                setCancelandoId(null);
+              }}
+            >
+              Confirmar cancelamento
+            </button>
+          </>
+        }
+      >
+        <p>Cancelar esta inscrição na lista de espera? Você deixará de receber oportunidades para os critérios escolhidos.</p>
+      </Modal>
     </section>
   );
 }
