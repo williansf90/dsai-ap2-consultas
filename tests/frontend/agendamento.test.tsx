@@ -30,24 +30,44 @@ test("confirmação mostra o resumo e marca a consulta", async () => {
   expect(await screen.findByText("Dr. João Souza")).toBeInTheDocument();
   expect(screen.getByText("12/10/2026, 09:00")).toBeInTheDocument();
   expect(screen.getByText("R$ 250,00", { normalize: (t) => t.replace(/\s/g, " ") })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+  await userEvent.click(screen.getByRole("button", { name: "Confirmar consulta" }));
   expect(await screen.findByRole("heading", { name: "Consulta marcada!" })).toBeInTheDocument();
   const post = fetch.mock.calls.find(([, init]) => init?.method === "POST");
   expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ profissional_id: 10, tipo_consulta_id: 3, unidade_id: 5 });
 });
 
-test("conflito de horário mostra a mensagem e oferece outro horário", async () => {
-  mockFetch(
+test("conflito de horário mostra a mensagem e permite escolher outro horário", async () => {
+  let tentativas = 0;
+  const fetch = mockFetch(
     (url) => (url.endsWith("/publico/profissionais/10") ? { corpo: prof } : undefined),
-    (url, init) =>
-      url.endsWith("/consultas") && init?.method === "POST"
-        ? { status: 409, corpo: { detail: "Horário não está mais disponível." } }
+    (url) =>
+      url.includes("/horarios-livres")
+        ? {
+            corpo: [
+              { inicio: "2026-10-12T12:00:00Z", fim: "2026-10-12T12:30:00Z", unidade_id: 5 },
+              { inicio: "2026-10-12T12:30:00Z", fim: "2026-10-12T13:00:00Z", unidade_id: 5 },
+            ],
+          }
         : undefined,
+    (url, init) => {
+      if (!(url.endsWith("/consultas") && init?.method === "POST")) return undefined;
+      tentativas += 1;
+      return tentativas === 1
+        ? { status: 409, corpo: { detail: "Horário não está mais disponível." } }
+        : { status: 201, corpo: consulta() };
+    },
   );
   renderizar(<ConfirmarAgendamento />, { rota: ROTA_CONFIRMAR });
-  await userEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Horário não está mais disponível.");
-  expect(screen.getByRole("link", { name: "Escolher outro horário" })).toHaveAttribute("href", "/profissionais/10");
+  await userEvent.click(await screen.findByRole("button", { name: "Confirmar consulta" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Este horário acabou de ser ocupado. Escolha outro horário disponível.",
+  );
+  await userEvent.click(await screen.findByRole("button", { name: /09:30/ }));
+  expect(await screen.findByText(/Novo horário: 12\/10\/2026, 09:30/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Confirmar consulta" }));
+  expect(await screen.findByRole("heading", { name: "Consulta marcada!" })).toBeInTheDocument();
+  const posts = fetch.mock.calls.filter(([, init]) => init?.method === "POST" && String(init?.body).includes("profissional_id"));
+  expect(JSON.parse(String(posts[1]?.[1]?.body))).toMatchObject({ unidade_id: 5, inicio: "2026-10-12T12:30:00Z" });
 });
 
 test("minhas consultas separa próximas e passadas e mostra ações permitidas", async () => {

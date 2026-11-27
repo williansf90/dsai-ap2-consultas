@@ -95,20 +95,20 @@ Como usar:
 
 ## Fase 5 — Cadastro, login e continuidade do agendamento
 
-- [ ] **20. RotaProtegida com destino configurável** — LM RN03, critério 7
+- [x] **20. RotaProtegida com destino configurável** — LM RN03, critério 7
   Prop de destino de redirect usada **somente** na rota `/agendar/confirmar` (→ `/cadastro`);
   todas as demais rotas protegidas mantêm o comportamento atual (`/login`); preserva
   `pathname + search` em `state.de`.
-- [ ] **21. Link inverso no cadastro** — LM RN04
+- [x] **21. Link inverso no cadastro** — LM RN04
   `Cadastro.tsx`: "Já tenho conta" → `/login` com o mesmo `state`; `Login.tsx` mantém a
   preservação atual.
-- [ ] **22. Intenção e revalidação na confirmação** — LM RN02, RN05–RN07
+- [x] **22. Intenção e revalidação na confirmação** — LM RN02, RN05–RN07
   `shared/intencao.ts`: montar e ler os 4 parâmetros **exclusivamente com `URLSearchParams`**
   (`set`/`get`), preservando o ISO 8601 com fuso — inclusive offset positivo (`+` serializado
   como `%2B` e lido intacto). `ConfirmarAgendamento.tsx`: revalidação via
   `GET /api/publico/profissionais/{id}`, erro claro para intenção inválida, 409 → mensagem +
   `SeletorHorarios` recarregado no card de erro.
-- [ ] **23. Testes do fluxo** — LM RN01–RN08, critérios 7–11
+- [x] **23. Testes do fluxo** — LM RN01–RN08, critérios 7–11
   `intencao.test.tsx`: `/agendar/confirmar` sem sessão redireciona para `/cadastro`; **demais
   rotas protegidas (ex.: `/minhas-consultas`) continuam indo para `/login`**; preservação da
   intenção entre cadastro, login e **atualização da página (F5 — intenção relida da URL)**;

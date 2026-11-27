@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "@/shared/api";
 import { useAuth } from "@/shared/auth";
 import { cpfValido, senhaValida } from "./validacao";
@@ -28,7 +28,8 @@ export default function Cadastro() {
   const { entrar } = useAuth();
   const navegar = useNavigate();
   const local = useLocation();
-  const destino = (local.state as { de?: string } | null)?.de ?? "/";
+  const de = (local.state as { de?: string } | null)?.de;
+  const destino = de && de.startsWith("/") && !de.startsWith("//") ? de : "/";
   const [campos, setCampos] = useState<Campos>(VAZIO);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -81,6 +82,9 @@ export default function Cadastro() {
         <button type="submit" disabled={enviando}>
           {enviando ? "Criando conta…" : "Criar conta"}
         </button>
+        <p>
+          Já tenho conta? <Link to="/login" state={local.state}>Entrar</Link>
+        </p>
       </form>
     </section>
   );

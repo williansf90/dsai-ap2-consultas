@@ -6,7 +6,8 @@ export default function Login() {
   const { entrar } = useAuth();
   const navegar = useNavigate();
   const local = useLocation();
-  const destino = (local.state as { de?: string } | null)?.de ?? "/";
+  const de = (local.state as { de?: string } | null)?.de;
+  const destino = de && de.startsWith("/") && !de.startsWith("//") ? de : "/";
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");

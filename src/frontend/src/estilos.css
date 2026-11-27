@@ -811,6 +811,30 @@ th {
 .secao-alerta p {
   margin: 0;
 }
+.alerta p {
+  margin: 0;
+}
+.resumo-consulta {
+  display: grid;
+  gap: var(--mc-esp-2);
+  margin: 0 0 var(--mc-esp-4);
+}
+.resumo-consulta > div {
+  display: flex;
+  gap: var(--mc-esp-3);
+  justify-content: space-between;
+  padding-bottom: var(--mc-esp-2);
+  border-bottom: 1px solid var(--mc-borda);
+}
+.resumo-consulta dt {
+  color: var(--mc-suave);
+  font-weight: 500;
+}
+.resumo-consulta dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
 .especialidades-grade {
   list-style: none;
   margin: 0;

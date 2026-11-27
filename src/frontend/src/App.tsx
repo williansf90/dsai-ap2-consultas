@@ -35,8 +35,10 @@ export default function App() {
           <Route path="/profissionais/:id" element={<PaginaProfissional />} />
           <Route path="/login" element={<Login />} />
           <Route path="/cadastro" element={<Cadastro />} />
-          <Route element={<RotaProtegida perfis={["paciente"]} />}>
+          <Route element={<RotaProtegida perfis={["paciente"]} destino="/cadastro" />}>
             <Route path="/agendar/confirmar" element={<ConfirmarAgendamento />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["paciente"]} />}>
             <Route path="/minhas-consultas" element={<MinhasConsultas />} />
             <Route path="/minhas-consultas/:id/remarcar" element={<Remarcar />} />
             <Route path="/notificacoes" element={<CentralNotificacoes />} />
