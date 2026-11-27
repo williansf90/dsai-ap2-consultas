@@ -23,6 +23,23 @@
   --mc-sobre-teal: #ffffff;
   --mc-sobre-navy: #ffffff;
   --mc-marca: var(--mc-navy-900);
+  --mc-veil: rgba(11, 25, 45, 0.5);
+  --mc-sobre-navy-suave: rgba(255, 255, 255, 0.85);
+  --mc-sobre-navy-fraco: rgba(255, 255, 255, 0.65);
+  --mc-estrela: #d97706;
+  /* chips de status (pastéis constantes nos dois temas) */
+  --mc-chip-azul-bg: #dbeafe;
+  --mc-chip-azul-fg: #1e40af;
+  --mc-chip-verde-bg: #dcfce7;
+  --mc-chip-verde-fg: #166534;
+  --mc-chip-amarelo-bg: #fef9c3;
+  --mc-chip-amarelo-fg: #854d0e;
+  --mc-chip-cinza-bg: #e5e7eb;
+  --mc-chip-cinza-fg: #374151;
+  --mc-chip-vermelho-bg: #fee2e2;
+  --mc-chip-vermelho-fg: #991b1b;
+  --mc-chip-laranja-bg: #fde68a;
+  --mc-chip-laranja-fg: #92400e;
 
   /* aliases legados (compatibilidade com as telas atuais) */
   --cor-fundo: var(--mc-fundo);
@@ -310,7 +327,7 @@ th {
   align-items: center;
   justify-content: center;
   padding: var(--mc-esp-4);
-  background: rgba(11, 25, 45, 0.5);
+  background: var(--mc-veil);
   overflow-y: auto;
 }
 .modal {
@@ -407,8 +424,8 @@ th {
   gap: 8px;
 }
 .horarios button {
-  min-height: 36px;
-  padding: 4px 12px;
+  min-height: 40px;
+  padding: var(--mc-esp-2) var(--mc-esp-4);
   background: var(--mc-superficie);
   color: var(--mc-teal-700);
   border: 1px solid var(--mc-teal-700);
@@ -418,10 +435,27 @@ th {
   color: var(--mc-sobre-teal);
 }
 .abas {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--mc-esp-1);
+  padding: var(--mc-esp-1);
+  margin-bottom: var(--mc-esp-3);
+  background: var(--mc-borda);
+  border-radius: var(--mc-raio-pilula);
+}
+.abas button {
+  padding: var(--mc-esp-2) var(--mc-esp-4);
+  border-radius: var(--mc-raio-pilula);
+}
+.abas button:not(.secundario) {
+  background: var(--mc-superficie);
+  color: var(--mc-teal-700);
+  box-shadow: var(--mc-sombra-sm);
+}
+.abas button.secundario {
+  background: transparent;
+  border-color: transparent;
+  color: var(--mc-suave);
 }
 .status {
   padding: 2px 8px;
@@ -430,29 +464,29 @@ th {
   white-space: nowrap;
 }
 .status-marcada {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--mc-chip-azul-bg);
+  color: var(--mc-chip-azul-fg);
 }
 .status-confirmada {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--mc-chip-verde-bg);
+  color: var(--mc-chip-verde-fg);
 }
 .status-em_atendimento {
-  background: #fef9c3;
-  color: #854d0e;
+  background: var(--mc-chip-amarelo-bg);
+  color: var(--mc-chip-amarelo-fg);
 }
 .status-realizada {
-  background: #e5e7eb;
-  color: #374151;
+  background: var(--mc-chip-cinza-bg);
+  color: var(--mc-chip-cinza-fg);
 }
 .status-cancelada_paciente,
 .status-cancelada_clinica {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--mc-chip-vermelho-bg);
+  color: var(--mc-chip-vermelho-fg);
 }
 .status-faltou {
-  background: #fde68a;
-  color: #92400e;
+  background: var(--mc-chip-laranja-bg);
+  color: var(--mc-chip-laranja-fg);
 }
 .tabela-rolagem {
   overflow-x: auto;
@@ -481,7 +515,9 @@ th {
 }
 .notificacao {
   display: grid;
-  gap: 4px;
+  grid-template-columns: auto 1fr;
+  gap: var(--mc-esp-3);
+  align-items: start;
   width: 100%;
   text-align: left;
   background: var(--mc-superficie);
@@ -500,7 +536,7 @@ th {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  color: #d97706;
+  color: var(--mc-estrela);
   line-height: 1;
 }
 .estrelas.seletor button {
@@ -512,7 +548,7 @@ th {
   cursor: pointer;
 }
 .estrelas.seletor button.escolhida {
-  filter: drop-shadow(0 0 3px rgba(217, 119, 6, 0.55));
+  filter: drop-shadow(0 0 3px var(--mc-estrela));
 }
 .avaliacao-item {
   border-top: 1px solid var(--mc-borda);
@@ -537,6 +573,22 @@ th {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+.pular-conteudo {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: var(--mc-esp-2) var(--mc-esp-4);
+  background: var(--mc-superficie);
+  color: var(--mc-teal-700);
+  border: 1px solid var(--mc-teal-700);
+  border-radius: var(--mc-raio-controle);
+  text-decoration: none;
+}
+.pular-conteudo:focus {
+  left: var(--mc-esp-2);
+  top: var(--mc-esp-2);
 }
 
 /* área de toque mínima de 44 px em dispositivos de toque */
@@ -667,27 +719,7 @@ th {
   margin: 0 auto var(--mc-esp-6);
   max-width: 52ch;
   font-size: 1.125rem;
-  color: rgba(255, 255, 255, 0.85);
-}
-.hero .placeholder-area {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.35);
-  color: rgba(255, 255, 255, 0.85);
-}
-.placeholder-area {
-  display: grid;
-  gap: var(--mc-esp-4);
-  justify-items: center;
-  max-width: 640px;
-  margin-inline: auto;
-  padding: var(--mc-esp-6);
-  border: 1px dashed var(--mc-borda);
-  border-radius: var(--mc-raio-cartao);
-  color: var(--mc-suave);
-  text-align: center;
-}
-.placeholder-area p {
-  margin: 0;
+  color: var(--mc-sobre-navy-suave);
 }
 .passos {
   display: grid;
@@ -760,7 +792,7 @@ th {
   gap: var(--mc-esp-4);
 }
 .rodape-publico a {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--mc-sobre-navy-suave);
   text-decoration: none;
 }
 .rodape-publico a:hover {
@@ -774,7 +806,7 @@ th {
 .rodape-nota {
   margin: 0;
   font-size: var(--mc-tam-caption);
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--mc-sobre-navy-fraco);
 }
 
 /* layout autenticado (identidade nova) */
@@ -838,31 +870,6 @@ th {
 
 /* ---------- área do paciente (Fase 6) ---------- */
 
-/* abas como segmented control */
-.abas {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--mc-esp-1);
-  padding: var(--mc-esp-1);
-  margin-bottom: var(--mc-esp-3);
-  background: var(--mc-borda);
-  border-radius: var(--mc-raio-pilula);
-}
-.abas button {
-  padding: var(--mc-esp-2) var(--mc-esp-4);
-  border-radius: var(--mc-raio-pilula);
-}
-.abas button:not(.secundario) {
-  background: var(--mc-superficie);
-  color: var(--mc-teal-700);
-  box-shadow: var(--mc-sombra-sm);
-}
-.abas button.secundario {
-  background: transparent;
-  border-color: transparent;
-  color: var(--mc-suave);
-}
-
 /* cartão de consulta */
 .cartao-consulta {
   display: grid;
@@ -895,12 +902,6 @@ th {
 }
 
 /* notificações */
-.notificacao {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--mc-esp-3);
-  align-items: start;
-}
 .notificacao-icone {
   display: inline-flex;
   align-items: center;
@@ -1078,7 +1079,7 @@ th {
   box-shadow: var(--mc-sombra-sm);
 }
 .painel-media .suave {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--mc-sobre-navy-suave);
 }
 
 /* stepper da recepção */
@@ -1351,10 +1352,6 @@ th {
   margin: 0 0 var(--mc-esp-3);
   font-size: 0.875rem;
   color: var(--mc-suave);
-}
-.horarios button {
-  min-height: 40px;
-  padding: var(--mc-esp-2) var(--mc-esp-4);
 }
 @media (max-width: 767px) {
   .horarios-painel {

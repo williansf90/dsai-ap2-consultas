@@ -58,6 +58,7 @@ export default function Cadastro() {
         type={tipo}
         value={campos[nome]}
         autoComplete={autoComplete}
+        aria-describedby={erro ? "cadastro-erro" : undefined}
         onChange={(e) => setCampos({ ...campos, [nome]: e.target.value })}
       />
     </label>
@@ -75,7 +76,7 @@ export default function Cadastro() {
         {campo("senha", "password", "new-password")}
         <small className="suave">Mínimo de 8 caracteres, com letras e números.</small>
         {erro && (
-          <p role="alert" className="erro">
+          <p id="cadastro-erro" role="alert" className="erro">
             {erro}
           </p>
         )}

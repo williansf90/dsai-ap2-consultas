@@ -28,6 +28,26 @@ Apoiado por IA (UFPA, 2026.4, Prof. Gustavo Pinto).
 - **Frontend:** React 18, TypeScript, Vite, React Router, TanStack Query, Vitest
 - **Publicação:** Docker no Render (`render.yaml`) + PostgreSQL gerenciado do Render
 
+## ✨ Experiência
+
+O MarcaConsulta adota identidade visual **healthtech premium** (navy `#0B2545` + teal `#0F766E`,
+fonte Inter, design system em CSS puro com tokens — `src/frontend/src/estilos.css`) e uma
+**Landing Page pública** na rota `/`:
+
+- **Busca pública** de profissionais por especialidade, unidade, nome e data — sem login.
+- **Especialidades e profissionais reais** com foto (ou iniciais), nota média e total de avaliações.
+- **Horários livres reais** por profissional, tipo de consulta e unidade, exibidos em America/Sao_Paulo.
+- **Agendamento com cadastro**: o visitante escolhe o horário, cria a conta (ou entra) e volta à
+  confirmação com a seleção preservada na URL (`/agendar/confirmar?...`), sempre revalidada pelo backend.
+- **Áreas autenticadas** modernizadas: paciente (consultas, remarcação, notificações, lista de espera,
+  oportunidades, avaliações), profissional (agenda, disponibilidade, avaliações), recepção (fila,
+  agendamento em etapas, painel da espera, vínculos) e administração (unidades, especialidades,
+  profissionais, feriados).
+- **Acessibilidade**: foco visível, modais com foco aprisionado, menu mobile com `aria-expanded`,
+  contraste ≥ 4,5:1, skip-link, `prefers-reduced-motion` e modo escuro por tokens.
+
+Documentação da parte: [`SPEC/2026-11-27-landing-e-modernizacao.md`](SPEC/2026-11-27-landing-e-modernizacao.md).
+
 ## ▶️ Como rodar localmente
 ```bash
 cp .env.example .env              # preencha os valores
@@ -48,7 +68,8 @@ Uma spec por parte do sistema, datada, em [`SPEC/`](SPEC/). Comece por
 | Ferramenta | Modelo | Usada para |
 |---|---|---|
 | Claude (claude.ai) | Claude Opus 5.5 | Leitura da atividade, rascunho das specs, README e AGENTS.md |
-| Claude Code | claude-opus-5-5 | Plano, tarefas, implementação, testes e deploy |
+| Claude Code | claude-opus-5-5 | Plano, tarefas, implementação, testes e deploy (MVP) |
+| Claude Code | deepseek-v4-pro | Landing Page, design system e modernização visual |
 
 Todas as sessões, do primeiro ao último prompt, estão em [`prompts/sessoes/`](prompts/sessoes/)
 (exportações brutas, nome `AAAA-MM-DD-HHMM-<ferramenta>.<ext>`).
@@ -56,7 +77,7 @@ Todas as sessões, do primeiro ao último prompt, estão em [`prompts/sessoes/`]
 ## 📊 Números
 | | |
 |---|---|
-| Specs | 12 (+ 1 plano e 1 lista de tarefas datados) |
+| Specs | 17 (+ 2 planos e 2 listas de tarefas datados) |
 | Sessões | PREENCHER |
 | Prompts | PREENCHER |
 | Horas | PREENCHER |
@@ -75,16 +96,16 @@ cloc . --vcs=git \
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-Python                          48            911             99           3094
-TypeScript                      34            146             10           1973
-CSS                              1              0              0             61
+Python                          79           1845            380           6879
+TypeScript                      71            485             75           6851
+CSS                              1             49             56           1255
 INI                              2              8              0             31
+HTML                             1              0              0             18
 Mako                             1              6              0             16
 Dockerfile                       1              1              2             15
-HTML                             1              0              0             12
 Bourne Shell                     1              0              1              7
 -------------------------------------------------------------------------------
-SUM:                            89           1072            112           5209
+SUM:                           157           2394            514          15072
 -------------------------------------------------------------------------------
 ```
 
@@ -93,10 +114,10 @@ SUM:                            89           1072            112           5209
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-Python                          14            325             24            928
-TypeScript                       9             36              1            466
+Python                          22            844            101           2779
+TypeScript                      16            228             21           2368
 -------------------------------------------------------------------------------
-SUM:                            23            361             25           1394
+SUM:                            38           1072            122           5147
 -------------------------------------------------------------------------------
 ```
 
@@ -105,15 +126,15 @@ SUM:                            23            361             25           1394
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-Python                          34            586             75           2166
-TypeScript                      25            110              9           1507
-CSS                              1              0              0             61
+TypeScript                      55            257             54           4483
+Python                          57           1001            279           4100
+CSS                              1             49             56           1255
 INI                              2              8              0             31
+HTML                             1              0              0             18
 Mako                             1              6              0             16
 Dockerfile                       1              1              2             15
-HTML                             1              0              0             12
 Bourne Shell                     1              0              1              7
 -------------------------------------------------------------------------------
-SUM:                            66            711             87           3815
+SUM:                           119           1322            392           9925
 -------------------------------------------------------------------------------
 ```

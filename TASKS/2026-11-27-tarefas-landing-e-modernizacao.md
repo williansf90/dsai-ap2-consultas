@@ -152,13 +152,13 @@ Como usar:
 
 ## Fase 8 — Revisão final, acessibilidade, testes e build
 
-- [ ] **33. Passagem de acessibilidade e responsividade** — LM §Acessibilidade
+- [x] **33. Passagem de acessibilidade e responsividade** — LM §Acessibilidade
   Teclado, foco visível, contraste, rótulos, skip-link; menu mobile; tabelas → cards;
   formulários empilhando; verificação manual em 400/768/1280 px; dark mode consistente; textos em
   português.
-- [ ] **34. Suítes completas e build** — LM critério 14
+- [x] **34. Suítes completas e build** — LM critério 14
   `pytest` e `npm test` verdes; `npm run build` verde; CI verde.
-- [ ] **35. README** — LM
+- [x] **35. README** — LM
   Atualizar telas e identidade visual.
 - [ ] Commit: `revisao: acessibilidade, responsividade e build` (Spec: LM)
 

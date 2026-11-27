@@ -31,6 +31,9 @@ export default function PublicoLayout() {
 
   return (
     <>
+      <a className="pular-conteudo" href="#conteudo">
+        Pular para o conteúdo
+      </a>
       <header className="topo-publico">
         <div className="topo-publico-interno">
           <Link to="/" className="marca">
@@ -77,7 +80,7 @@ export default function PublicoLayout() {
           </div>
         </div>
       </header>
-      <main>
+      <main id="conteudo">
         <Outlet />
       </main>
       <footer className="rodape-publico">

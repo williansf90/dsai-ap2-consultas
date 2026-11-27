@@ -36,6 +36,9 @@ export default function Layout() {
 
   return (
     <>
+      <a className="pular-conteudo" href="#conteudo">
+        Pular para o conteúdo
+      </a>
       <header className="topo">
         <Link to="/" className="marca">
           MarcaConsulta
@@ -75,7 +78,7 @@ export default function Layout() {
           )}
         </nav>
       </header>
-      <main className="conteudo">
+      <main className="conteudo" id="conteudo">
         <Outlet />
       </main>
     </>

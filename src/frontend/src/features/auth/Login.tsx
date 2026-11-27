@@ -37,14 +37,26 @@ export default function Login() {
       <form className="formulario" onSubmit={enviar} noValidate>
         <label>
           E-mail
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            aria-describedby={erro ? "login-erro" : undefined}
+          />
         </label>
         <label>
           Senha
-          <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
+          <input
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            autoComplete="current-password"
+            aria-describedby={erro ? "login-erro" : undefined}
+          />
         </label>
         {erro && (
-          <p role="alert" className="erro">
+          <p id="login-erro" role="alert" className="erro">
             {erro}
           </p>
         )}
