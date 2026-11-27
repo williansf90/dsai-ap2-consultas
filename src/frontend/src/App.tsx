@@ -13,8 +13,9 @@ import MinhasConsultas from "@/features/agendamento/MinhasConsultas";
 import Remarcar from "@/features/agendamento/Remarcar";
 import Cadastro from "@/features/auth/Cadastro";
 import Login from "@/features/auth/Login";
-import Home from "@/features/busca/Home";
 import ResultadosBusca from "@/features/busca/ResultadosBusca";
+import Landing from "@/features/landing/Landing";
+import PublicoLayout from "@/features/landing/PublicoLayout";
 import AdminEspecialidades from "@/features/clinicas/AdminEspecialidades";
 import AdminFeriados from "@/features/clinicas/AdminFeriados";
 import AdminProfissionais from "@/features/clinicas/AdminProfissionais";
@@ -30,7 +31,6 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route element={<Layout />}>
-          <Route path="/" element={<Home />} />
           <Route path="/busca" element={<ResultadosBusca />} />
           <Route path="/profissionais/:id" element={<PaginaProfissional />} />
           <Route path="/login" element={<Login />} />
@@ -61,6 +61,9 @@ export default function App() {
             <Route path="/admin/recepcao" element={<VinculosRecepcao />} />
           </Route>
           <Route path="*" element={<p>Página não encontrada.</p>} />
+        </Route>
+        <Route element={<PublicoLayout />}>
+          <Route path="/" element={<Landing />} />
         </Route>
       </Routes>
     </AuthProvider>

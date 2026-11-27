@@ -1,8 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, useLocation } from "react-router-dom";
+import { Route, useLocation, useNavigate } from "react-router-dom";
 import { agruparPorDia } from "@/features/agenda/SeletorHorarios";
-import Home from "@/features/busca/Home";
+import FormularioBusca from "@/features/busca/FormularioBusca";
 import ResultadosBusca from "@/features/busca/ResultadosBusca";
 import PaginaProfissional from "@/features/clinicas/PaginaProfissional";
 import { mockFetch, renderizar } from "./apoio";
@@ -41,9 +41,14 @@ const rotasApi = [
   (url: string) => (url.includes("/publico/profissionais?") ? { corpo: pagina } : undefined),
 ];
 
+function FormularioDaHome() {
+  const navegar = useNavigate();
+  return <FormularioBusca inicial={new URLSearchParams()} aoBuscar={(params) => navegar(`/busca?${params}`)} />;
+}
+
 test("formulário da home leva os filtros para a URL", async () => {
   mockFetch(...rotasApi);
-  renderizar(<Home />, { caminho: "/", extras: [<Route key="b" path="/busca" element={<MostraUrl />} />] });
+  renderizar(<FormularioDaHome />, { caminho: "/", extras: [<Route key="b" path="/busca" element={<MostraUrl />} />] });
   await screen.findByRole("option", { name: "Pediatria" });
   await userEvent.selectOptions(screen.getByLabelText("Especialidade"), "2");
   await userEvent.selectOptions(screen.getByLabelText("Turno"), "tarde");

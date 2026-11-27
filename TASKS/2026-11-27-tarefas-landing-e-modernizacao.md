@@ -42,17 +42,17 @@ Como usar:
 
 ## Fase 2 — Header, navegação e estrutura da Landing Page
 
-- [ ] **07. Header e rodapé públicos** — LM §Landing Page
+- [x] **07. Header e rodapé públicos** — LM §Landing Page
   `features/landing/PublicoLayout.tsx`: header sticky (marca; âncoras Início, Especialidades,
   Profissionais, Como funciona; Entrar; Criar conta; menu mobile com `aria-expanded` e gestão de
   foco); rodapé (marca, âncoras, acesso, nota de privacidade — sem contato fictício).
-- [ ] **08. Layout autenticado com a identidade nova** — LM §Design system
+- [x] **08. Layout autenticado com a identidade nova** — LM §Design system
   `shared/Layout.tsx`: badge de perfil, menus por perfil preservados, Sair.
-- [ ] **09. Estrutura da Landing na rota `/`** — LM §Landing Page
+- [x] **09. Estrutura da Landing na rota `/`** — LM §Landing Page
   `features/landing/Landing.tsx` com as 8 seções (esqueleto navegável); `App.tsx`: `/` → Landing;
   conteúdo de `features/busca/Home.tsx` migra para o Hero (Fase 3) e a Home é removida; `/busca`
   permanece.
-- [ ] **10. Testes da estrutura** — LM critério 1
+- [x] **10. Testes da estrutura** — LM critério 1
   `tests/frontend/landing.test.tsx` (renderiza sem login; âncoras; menu mobile);
   `home.test.tsx` substituído.
 - [ ] Commit: `landing: estrutura, header e rodapé públicos` (Spec: LM)
