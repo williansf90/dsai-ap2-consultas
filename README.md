@@ -83,58 +83,58 @@ Todas as sessões, do primeiro ao último prompt, estão em [`prompts/sessoes/`]
 | Horas | PREENCHER |
 
 ## 📏 Contagem de linhas (cloc)
+
+Linha de base de **28/11/2026** (cloc 2.10), sobre os 252 arquivos rastreados do Git
+(working tree limpo na data da medição — sem arquivos modificados ou não rastreados).
+
 Comando:
 ```bash
 cloc . --vcs=git \
-  --exclude-dir=node_modules,vendor,dist,build,prompts \
-  --exclude-lang=Markdown,JSON,YAML,CSV,Text,SVG \
-  --not-match-f='(lock|\.min\.)'
+  --exclude-dir=node_modules,dist,build,.venv,venv,__pycache__,.pytest_cache,.mypy_cache,.ruff_cache,coverage,.git \
+  --not-match-f='(lock|\.min\.|tsbuildinfo)' \
+  --force-lang="Text,example"
 ```
 
-### Total
+Exclusões e critérios:
+- Fora da contagem: dependências e artefatos gerados (`node_modules`, `dist`, `build`,
+  `.venv`, caches de pytest/mypy/ruff, `package-lock.json`, `tsconfig.tsbuildinfo`),
+  binários (favicons em `src/frontend/public/`) e `__init__.py` vazios.
+- `.env` e `.env.bak` ficam de fora por serem ignorados pelo `.gitignore` (segredos locais).
+- `.gitignore`, `.dockerignore` e `.gitattributes` não são classificados pelo cloc; foram
+  somados à mão na linha `Text` abaixo (45 linhas).
+
+### Total por linguagem
 ```
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-Python                          79           1845            380           6879
-TypeScript                      71            485             75           6851
-CSS                              1             49             56           1255
+TypeScript                      78            535             87           7484
+Python                          87           1996            441           7451
+Markdown                        38            556              0           2406
+CSS                              1             50             61           1349
+JSON                             7              0              0            520
+YAML                             3              5              0            104
+Text                             7              5              0             72
 INI                              2              8              0             31
-HTML                             1              0              0             18
+HTML                             1              0              0             21
 Mako                             1              6              0             16
 Dockerfile                       1              1              2             15
 Bourne Shell                     1              0              1              7
 -------------------------------------------------------------------------------
-SUM:                           157           2394            514          15072
+SUM:                           227           3162            592          19476
 -------------------------------------------------------------------------------
 ```
 
-### Só testes
-```
--------------------------------------------------------------------------------
-Language                     files          blank        comment           code
--------------------------------------------------------------------------------
-Python                          22            844            101           2779
-TypeScript                      16            228             21           2368
--------------------------------------------------------------------------------
-SUM:                            38           1072            122           5147
--------------------------------------------------------------------------------
-```
+### Por categoria
+| Categoria | Arquivos | Linhas de código |
+|---|---:|---:|
+| Backend (`src/backend/` — app + Alembic) | 68 | 4.596 |
+| Frontend (`src/frontend/src/` + `index.html`) | 61 | 6.252 |
+| Testes backend (`tests/backend/` + `tests/mcp/`) | 24 | 3.027 |
+| Testes frontend (`tests/frontend/`) | 18 | 2.571 |
+| Scripts e configurações | 17 | 499 |
+| Documentação (`README`, `SPEC/`, `PLAN/`, `TASKS/`, `prompts/`, `loop/`) | 39 | 2.531 |
+| **Total** | **227** | **19.476** |
 
-### Sem testes
-```
--------------------------------------------------------------------------------
-Language                     files          blank        comment           code
--------------------------------------------------------------------------------
-TypeScript                      55            257             54           4483
-Python                          57           1001            279           4100
-CSS                              1             49             56           1255
-INI                              2              8              0             31
-HTML                             1              0              0             18
-Mako                             1              6              0             16
-Dockerfile                       1              1              2             15
-Bourne Shell                     1              0              1              7
--------------------------------------------------------------------------------
-SUM:                           119           1322            392           9925
--------------------------------------------------------------------------------
-```
+> Contagem anterior (06/10/2026, fase MVP, commit `b272e50`): 157 arquivos e 15.072 linhas,
+> excluindo Markdown/JSON/YAML e a pasta `prompts/`. Substituída por esta linha de base.
