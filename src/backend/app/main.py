@@ -12,6 +12,7 @@ from app.avaliacoes.router import publico as avaliacoes_publico
 from app.avaliacoes.router import router as avaliacoes_router
 from app.busca.router import router as busca_router
 from app.clinicas.router import router as clinicas_router
+from app.convenios.router import router as convenios_router
 from app.core.erros import ErroDominio, tratar_erro_dominio
 from app.espera.router import router as espera_router
 from app.health.router import router as health_router
@@ -23,6 +24,7 @@ ROUTERS = (
     health_router,
     auth_router,
     clinicas_router,
+    convenios_router,
     agenda_router,
     agenda_publico,
     busca_router,

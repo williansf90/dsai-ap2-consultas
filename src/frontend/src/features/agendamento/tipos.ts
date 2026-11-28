@@ -1,3 +1,20 @@
+export type Pagamento = {
+  id: number;
+  forma: string;
+  status: string;
+  valor_centavos: number;
+  codigo_pix: string | null;
+};
+
+export type CarteirinhaResumo = {
+  id: number;
+  convenio: { id: number; nome: string; codigo_ans: string; ativo: boolean };
+  plano: { id: number; convenio_id: number; nome: string; ativo: boolean };
+  numero: string;
+  validade: string;
+  ativa: boolean;
+};
+
 export type Consulta = {
   id: number;
   inicio: string;
@@ -10,6 +27,8 @@ export type Consulta = {
   profissional: { id: number; nome: string };
   unidade: { id: number; nome: string; endereco: string };
   tipo_consulta: { id: number; nome: string; duracao_min: number };
+  pagamento: Pagamento | null;
+  carteirinha: CarteirinhaResumo | null;
   pode_cancelar: boolean;
   pode_remarcar: boolean;
   avaliada: boolean;

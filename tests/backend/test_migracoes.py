@@ -25,6 +25,8 @@ REVISAO_ANTERIOR = "c8aaa33475a5"
 REVISAO_NOTIFICACOES = "b7e3f9a2d1c4"
 REVISAO_ATENDIMENTO = "d4a8c1e6b3f2"
 REVISAO_AVALIACOES = "f1e2d3c4b5a6"
+REVISAO_ESPERA = "a9c8b7d6e5f4"
+REVISAO_CONVENIOS = "a1b2c3d4e5f6"
 
 
 @pytest.fixture(scope="module")
@@ -200,6 +202,28 @@ def test_migracao_de_lista_de_espera_cria_tabelas_com_dados_e_reverte(url_migrac
         assert "oferta_id" not in _colunas_de(conn, "notificacoes")
         assert "oportunidade_vaga" not in _definicao_check_tipo(conn)
         assert conn.execute(text("select count(*) from consultas")).scalar_one() == 1
+
+
+def test_migracao_de_convenios_cria_tabelas_e_alteracoes_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        for tabela in ("convenios", "planos_convenio", "convenio_unidade", "profissional_convenio",
+                       "carteirinhas", "pagamentos"):
+            assert _tabela_existe(conn, tabela)
+        assert "carteirinha_id" in _colunas_de(conn, "consultas")
+        assert "convenio" in _definicao_check(conn, "consultas", "ck_consultas_forma_pagamento")
+        assert "estornado" in _definicao_check(conn, "pagamentos", "ck_pagamentos_status")
+        assert "cartao" in _definicao_check(conn, "pagamentos", "ck_pagamentos_forma")
+        assert "valor_centavos >= 0" in _definicao_check(conn, "pagamentos", "ck_pagamentos_valor")
+        assert "[0-9]{6}" in _definicao_check(conn, "convenios", "ck_convenios_ans")
+        assert "UNIQUE" in _definicao_check(conn, "pagamentos", "uq_pagamentos_consulta")
+        assert "UNIQUE" in _definicao_check(conn, "carteirinhas", "uq_carteirinhas_numero")
+    _alembic(url_migracao, "downgrade", REVISAO_ESPERA)
+    with _conectar(url_migracao).connect() as conn:
+        for tabela in ("convenios", "planos_convenio", "convenio_unidade", "profissional_convenio",
+                       "carteirinhas", "pagamentos"):
+            assert not _tabela_existe(conn, tabela)
+        assert "carteirinha_id" not in _colunas_de(conn, "consultas")
 
 
 def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):

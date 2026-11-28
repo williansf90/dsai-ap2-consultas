@@ -3,13 +3,19 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AvaliacaoForm from "@/features/avaliacoes/AvaliacaoForm";
 import { api, apiDownload, salvarBlob } from "@/shared/api";
-import { formatarDataHora, formatarPreco } from "@/shared/datas";
+import { formatarData, formatarDataHora, formatarPreco } from "@/shared/datas";
 import EstadoVazio from "@/shared/ui/EstadoVazio";
 import Modal from "@/shared/ui/Modal";
 import Spinner from "@/shared/ui/Spinner";
 import { ROTULO_STATUS, type Consulta } from "./tipos";
 
 type Minhas = { proximas: Consulta[]; passadas: Consulta[] };
+
+const ROTULO_SITUACAO_PAGAMENTO: Record<string, string> = {
+  pendente: "Pagamento pendente",
+  pago: "Pago",
+  estornado: "Estornado",
+};
 
 /** Presença de eventos no calendário iCalendar (uma linha exata BEGIN:VEVENT por evento). */
 function temEventos(texto: string): boolean {
@@ -28,8 +34,27 @@ export function CartaoConsulta({ consulta, acoes }: { consulta: Consulta; acoes?
           <strong>{consulta.profissional.nome}</strong> · {consulta.tipo_consulta.nome}
         </p>
         <p className="suave">
-          {consulta.unidade.nome} — {consulta.unidade.endereco} · {formatarPreco(consulta.preco_centavos)}
+          {consulta.unidade.nome} — {consulta.unidade.endereco} ·{" "}
+          {consulta.forma_pagamento === "convenio" && consulta.carteirinha
+            ? `Convênio ${consulta.carteirinha.convenio.nome} (${consulta.carteirinha.plano.nome})`
+            : formatarPreco(consulta.preco_centavos)}
         </p>
+        {consulta.pagamento && (
+          <p className="suave">
+            {ROTULO_SITUACAO_PAGAMENTO[consulta.pagamento.status] ?? consulta.pagamento.status} ·{" "}
+            {consulta.pagamento.forma === "pix" ? "Pix" : consulta.pagamento.forma === "cartao" ? "Cartão" : "Dinheiro"}
+          </p>
+        )}
+        {consulta.pagamento?.status === "pendente" && consulta.pagamento.codigo_pix && (
+          <p>
+            Pix para pagamento: <code>{consulta.pagamento.codigo_pix}</code> — confirme com a recepção ao pagar.
+          </p>
+        )}
+        {consulta.carteirinha && (
+          <p className="suave">
+            Carteirinha nº {consulta.carteirinha.numero} · validade {formatarData(consulta.carteirinha.validade)}
+          </p>
+        )}
       </div>
       {acoes && <div className="consulta-acoes">{acoes}</div>}
     </article>

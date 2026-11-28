@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import SeletorHorarios, { type HorarioLivre } from "@/features/agenda/SeletorHorarios";
 import type { ProfissionalPublico } from "@/features/clinicas/PaginaProfissional";
+import type { Carteirinha } from "@/features/convenios/tipos";
 import { api, ErroApi } from "@/shared/api";
-import { formatarDataHora, formatarPreco } from "@/shared/datas";
+import { formatarData, formatarDataHora, formatarPreco } from "@/shared/datas";
 import { lerIntencao } from "@/shared/intencao";
 import Spinner from "@/shared/ui/Spinner";
 import type { Consulta } from "./tipos";
@@ -16,11 +17,20 @@ export default function ConfirmarAgendamento() {
   const leitura = lerIntencao(local.search);
   const intencao = leitura.valida ? leitura.intencao : null;
   const [novoHorario, setNovoHorario] = useState<HorarioLivre | null>(null);
+  const [forma, setForma] = useState<"particular" | "convenio">("particular");
+  const [detalhe, setDetalhe] = useState<"cartao" | "pix" | "dinheiro">("cartao");
+  const [cartaoFinal, setCartaoFinal] = useState("");
+  const [carteirinhaId, setCarteirinhaId] = useState("");
 
   const { data: prof, isLoading, error } = useQuery({
     queryKey: ["profissional", String(intencao?.profissionalId ?? "")],
     queryFn: () => api<ProfissionalPublico>(`/publico/profissionais/${intencao!.profissionalId}`),
     enabled: Boolean(intencao),
+  });
+  const carteirinhas = useQuery({
+    queryKey: ["carteirinhas"],
+    queryFn: () => api<Carteirinha[]>("/carteirinhas"),
+    enabled: forma === "convenio",
   });
 
   const tipos = prof?.especialidades.flatMap((e) => e.tipos.map((t) => ({ ...t, especialidade: e.nome }))) ?? [];
@@ -37,7 +47,10 @@ export default function ConfirmarAgendamento() {
           tipo_consulta_id: intencao!.tipoConsultaId,
           unidade_id: novoHorario?.unidade_id ?? intencao!.unidadeId,
           inicio,
-          forma_pagamento: "particular",
+          forma_pagamento: forma,
+          detalhe_pagamento: forma === "particular" ? detalhe : undefined,
+          cartao_final: forma === "particular" && detalhe === "cartao" ? cartaoFinal : undefined,
+          carteirinha_id: forma === "convenio" && carteirinhaId ? Number(carteirinhaId) : undefined,
         }),
       }),
   });
@@ -141,10 +154,69 @@ export default function ConfirmarAgendamento() {
           <dd>{formatarDataHora(inicio)}</dd>
         </div>
         <div>
-          <dt>Valor (particular)</dt>
-          <dd>{formatarPreco(tipo!.preco_centavos)}</dd>
+          <dt>Valor</dt>
+          <dd>{forma === "convenio" ? "Coberto pelo convênio" : formatarPreco(tipo!.preco_centavos)}</dd>
         </div>
       </dl>
+      <fieldset className="formulario">
+        <legend>Forma de pagamento</legend>
+        <label className="acoes">
+          <input type="radio" name="forma" checked={forma === "particular"} onChange={() => setForma("particular")} />
+          Particular
+        </label>
+        <label className="acoes">
+          <input type="radio" name="forma" checked={forma === "convenio"} onChange={() => setForma("convenio")} />
+          Convênio
+        </label>
+        {forma === "particular" && (
+          <label>
+            Como deseja pagar?
+            <select value={detalhe} onChange={(e) => setDetalhe(e.target.value as typeof detalhe)}>
+              <option value="cartao">Cartão</option>
+              <option value="pix">Pix</option>
+              <option value="dinheiro">Dinheiro no local</option>
+            </select>
+          </label>
+        )}
+        {forma === "particular" && detalhe === "cartao" && (
+          <label>
+            Últimos 4 dígitos do cartão
+            <input
+              value={cartaoFinal}
+              onChange={(e) => setCartaoFinal(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              inputMode="numeric"
+              placeholder="0000"
+              aria-describedby="aviso-cartao"
+            />
+          </label>
+        )}
+        <p id="aviso-cartao" className="suave">
+          {forma === "particular" && detalhe === "cartao"
+            ? "Apenas os 4 últimos dígitos, para simulação — nenhum dado do cartão é armazenado."
+            : forma === "convenio"
+              ? "O convênio precisa ser aceito pelo profissional e pela unidade."
+              : ""}
+        </p>
+        {forma === "convenio" && (
+          <label>
+            Carteirinha
+            <select value={carteirinhaId} onChange={(e) => setCarteirinhaId(e.target.value)}>
+              <option value="">Escolha a carteirinha…</option>
+              {carteirinhas.data?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.convenio.nome} — {c.plano.nome} · validade {formatarData(c.validade)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {forma === "convenio" && carteirinhas.data?.length === 0 && (
+          <p className="suave">
+            Você não tem carteirinhas. Cadastre em <Link to="/meus-convenios">Meus convênios</Link> ou escolha
+            pagamento particular.
+          </p>
+        )}
+      </fieldset>
       {erro && (
         <>
           <p role="alert" className="alerta alerta-erro">

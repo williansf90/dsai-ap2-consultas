@@ -105,6 +105,7 @@ test("nenhum POST ao abrir; o POST só ocorre após o clique, com o ISO em Z pre
   const post = fetch.mock.calls.find(([, init]) => init?.method === "POST" && String(init?.body).includes("profissional_id"));
   expect(JSON.parse(String(post?.[1]?.body))).toEqual({
     profissional_id: 10, tipo_consulta_id: 3, unidade_id: 5, inicio: "2026-10-12T12:00:00Z", forma_pagamento: "particular",
+    detalhe_pagamento: "cartao", cartao_final: "",
   });
 });
 

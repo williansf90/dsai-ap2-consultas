@@ -6,6 +6,7 @@ import { useAuth, type Perfil } from "./auth";
 const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
   paciente: [
     { para: "/minhas-consultas", rotulo: "Minhas consultas" },
+    { para: "/meus-convenios", rotulo: "Meus convênios" },
     { para: "/espera/inscricoes", rotulo: "Lista de espera" },
     { para: "/espera/ofertas", rotulo: "Minhas oportunidades" },
   ],
@@ -18,6 +19,7 @@ const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
   recepcao: [
     { para: "/recepcao/agendar", rotulo: "Marcar para paciente" },
     { para: "/recepcao/fila", rotulo: "Fila do dia" },
+    { para: "/caixa", rotulo: "Caixa do dia" },
     { para: "/recepcao/espera", rotulo: "Lista de espera" },
     { para: "/relatorios", rotulo: "Relatórios" },
   ],
@@ -25,8 +27,10 @@ const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
     { para: "/admin/unidades", rotulo: "Unidades" },
     { para: "/admin/especialidades", rotulo: "Especialidades" },
     { para: "/admin/profissionais", rotulo: "Profissionais" },
+    { para: "/admin/convenios", rotulo: "Convênios" },
     { para: "/admin/feriados", rotulo: "Feriados" },
     { para: "/recepcao/fila", rotulo: "Fila do dia" },
+    { para: "/caixa", rotulo: "Caixa do dia" },
     { para: "/recepcao/espera", rotulo: "Lista de espera" },
     { para: "/admin/recepcao", rotulo: "Vínculos da recepção" },
     { para: "/relatorios", rotulo: "Relatórios" },

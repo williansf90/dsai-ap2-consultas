@@ -13,6 +13,7 @@ from app.auth.models import Usuario
 from app.auth.service import somente_digitos
 from app.avaliacoes.models import Avaliacao
 from app.clinicas.models import Profissional
+from app.convenios.models import Carteirinha, Pagamento, convenio_unidade, profissional_convenio
 from app.core.erros import Conflito, NaoEncontrado, Proibido, RegraViolada
 from app.core.tempo import FUSO_LOCAL, agora_utc
 from app.notificacoes.service import (
@@ -154,13 +155,61 @@ def _horario_livre(db: Session, profissional: Profissional, duracao_min: int, in
     )
 
 
+def _carteirinha_valida(db: Session, paciente: Usuario, carteirinha_id: int | None, inicio: datetime,
+                        profissional: Profissional, unidade_id: int) -> Carteirinha:
+    """RN4: cada incompatibilidade devolve 422 com o motivo específico."""
+    if carteirinha_id is None:
+        raise RegraViolada("Escolha a carteirinha do convênio para marcar esta consulta.")
+    carteirinha = db.get(Carteirinha, carteirinha_id)
+    if carteirinha is None or carteirinha.paciente_id != paciente.id:
+        raise RegraViolada("Carteirinha não encontrada para este paciente.")
+    if not carteirinha.ativa:
+        raise RegraViolada("Esta carteirinha está desativada. Reative ou use outra.")
+    dia = inicio.astimezone(FUSO_LOCAL).date()
+    if carteirinha.validade < dia:
+        raise RegraViolada("Carteirinha vencida: a validade precisa cobrir a data da consulta.")
+    if not carteirinha.convenio.ativo:
+        raise RegraViolada(f"O convênio {carteirinha.convenio.nome} não está mais ativo.")
+    if not carteirinha.plano.ativo:
+        raise RegraViolada(f"O plano {carteirinha.plano.nome} não está mais ativo.")
+    if not db.scalar(select(profissional_convenio.c.convenio_id).where(
+        profissional_convenio.c.profissional_id == profissional.id,
+        profissional_convenio.c.convenio_id == carteirinha.convenio_id,
+    )):
+        raise RegraViolada(f"{profissional.nome} não atende pelo convênio {carteirinha.convenio.nome}.")
+    if not db.scalar(select(convenio_unidade.c.convenio_id).where(
+        convenio_unidade.c.convenio_id == carteirinha.convenio_id,
+        convenio_unidade.c.unidade_id == unidade_id,
+    )):
+        raise RegraViolada("Esta unidade não atende pelo convênio da carteirinha.")
+    return carteirinha
+
+
+def _dados_pagamento(detalhe: str | None, cartao_final: str | None, reaprovar_cartao: bool = False) -> dict:
+    """RN6/RN7/RN8/RN9: valida a forma do pagamento particular; nunca armazena número de cartão."""
+    forma = detalhe or "dinheiro"
+    if forma not in ("cartao", "pix", "dinheiro"):
+        raise RegraViolada("Forma de pagamento inválida. Use cartao, pix ou dinheiro.")
+    if forma == "cartao":
+        if not reaprovar_cartao:
+            if cartao_final is None or not re.fullmatch(r"\d{4}", cartao_final):
+                raise RegraViolada("Informe os 4 últimos dígitos do cartão.")
+            if cartao_final == "0000":
+                raise RegraViolada("Cartão recusado. Use outra forma de pagamento.")
+        return {"forma": forma, "status": "pago"}
+    return {"forma": forma, "status": "pendente"}
+
+
+def _codigo_pix(consulta_id: int) -> str:
+    """Código Pix fictício e determinístico (não há cobrança real)."""
+    return f"00020126marcaconsulta-consulta-{consulta_id:06d}5204000053039865802BR"
+
+
 def _criar(db: Session, autor: Usuario, paciente: Usuario, dados: MarcarIn, remarcacoes: int = 0,
-           origem_id: int | None = None, oferta_id: int | None = None) -> Consulta:
+           origem_id: int | None = None, oferta_id: int | None = None, reaprovar_cartao: bool = False) -> Consulta:
     """Valida e insere sem commit. O lock no profissional serializa pedidos simultâneos.
     `oferta_id` identifica a oferta de lista de espera sendo consumida, para não
     invalidá-la quando o agendamento ocupar o intervalo."""
-    if dados.forma_pagamento != "particular":
-        raise RegraViolada("No momento só aceitamos pagamento particular.")
     profissional = db.scalar(
         select(Profissional).where(Profissional.id == dados.profissional_id).with_for_update()
     )
@@ -174,14 +223,31 @@ def _criar(db: Session, autor: Usuario, paciente: Usuario, dados: MarcarIn, rema
     if not _horario_livre(db, profissional, tipo.duracao_min, inicio, dados.unidade_id):
         raise Conflito(MSG_INDISPONIVEL)
     _validar_paciente(db, paciente, inicio, fim, pela_web=autor.perfil == "paciente")
+    carteirinha = None
+    dados_pagamento = None
+    if dados.forma_pagamento == "convenio":
+        carteirinha = _carteirinha_valida(db, paciente, dados.carteirinha_id, inicio, profissional, dados.unidade_id)
+        preco = 0  # RN5: convênio não cobra do paciente
+    elif dados.forma_pagamento == "particular":
+        preco = tipo.preco_centavos  # RN5: valor vem sempre do backend
+        dados_pagamento = _dados_pagamento(dados.detalhe_pagamento, dados.cartao_final, reaprovar_cartao)
+    else:
+        raise RegraViolada("Forma de pagamento inválida. Use particular ou convenio.")
     consulta = Consulta(
         paciente_id=paciente.id, profissional_id=profissional.id, unidade_id=dados.unidade_id,
         tipo_consulta_id=tipo.id, inicio=inicio, fim=fim, status="marcada",
-        forma_pagamento=dados.forma_pagamento, preco_centavos=tipo.preco_centavos,
+        forma_pagamento=dados.forma_pagamento, preco_centavos=preco,
+        carteirinha_id=carteirinha.id if carteirinha is not None else None,
         remarcacoes=remarcacoes, consulta_origem_id=origem_id, criado_por_id=autor.id,
     )
     db.add(consulta)
     db.flush()
+    if dados_pagamento is not None:
+        db.add(Pagamento(
+            consulta_id=consulta.id, forma=dados_pagamento["forma"], status=dados_pagamento["status"],
+            valor_centavos=preco, codigo_pix=_codigo_pix(consulta.id) if dados_pagamento["forma"] == "pix" else None,
+            pago_em=agora_utc() if dados_pagamento["status"] == "pago" else None,
+        ))
     # lista de espera: o intervalo recém-ocupado invalida convites pendentes sobrepostos
     from app.espera import service as espera
 
@@ -246,17 +312,26 @@ def pode_remarcar(consulta: Consulta, usuario: Usuario) -> bool:
     return pode_cancelar(consulta, usuario) and consulta.remarcacoes < MAX_REMARCACOES
 
 
+def _estornar_pagamento(consulta: Consulta) -> None:
+    """RN10: qualquer cancelamento (paciente > 24 h ou clínica) estorna o pagamento."""
+    pagamento = consulta.pagamento
+    if pagamento is not None and pagamento.status != "estornado":
+        pagamento.status = "estornado"
+        pagamento.estornado_em = agora_utc()
+
+
 def _cancelar_sem_commit(db: Session, consulta: Consulta, autor: Usuario) -> None:
     if consulta.status not in ("marcada", "confirmada"):
         raise RegraViolada(f"Não é possível cancelar uma consulta com status '{consulta.status}'.")
     if autor.perfil in EQUIPE:
         mudar_status(db, consulta, "cancelada_clinica", autor)
-        return
-    if autor.id != consulta.paciente_id:
-        raise NaoEncontrado("Consulta não encontrada.")
-    if consulta.inicio - agora_utc() < ANTECEDENCIA_CANCELAMENTO:
-        raise RegraViolada("Faltam menos de 24 horas: só a recepção pode cancelar ou remarcar.")
-    mudar_status(db, consulta, "cancelada_paciente", autor)
+    else:
+        if autor.id != consulta.paciente_id:
+            raise NaoEncontrado("Consulta não encontrada.")
+        if consulta.inicio - agora_utc() < ANTECEDENCIA_CANCELAMENTO:
+            raise RegraViolada("Faltam menos de 24 horas: só a recepção pode cancelar ou remarcar.")
+        mudar_status(db, consulta, "cancelada_paciente", autor)
+    _estornar_pagamento(consulta)
 
 
 def cancelar(db: Session, consulta: Consulta, autor: Usuario) -> Consulta:
@@ -290,14 +365,19 @@ def remarcar(db: Session, consulta: Consulta, autor: Usuario, inicio: datetime, 
     if alvo.remarcacoes >= MAX_REMARCACOES:
         raise RegraViolada("Esta consulta já foi remarcada 2 vezes.")
     paciente = db.get(Usuario, alvo.paciente_id)
+    # RN10: a remarcação estorna a original e o novo pagamento herda a forma
+    forma_herdada = alvo.pagamento.forma if alvo.pagamento is not None else "dinheiro"
     dados = MarcarIn(profissional_id=alvo.profissional_id, unidade_id=unidade_id or alvo.unidade_id,
                      tipo_consulta_id=alvo.tipo_consulta_id, inicio=inicio,
-                     forma_pagamento=alvo.forma_pagamento, paciente_id=paciente.id)
+                     forma_pagamento=alvo.forma_pagamento, paciente_id=paciente.id,
+                     detalhe_pagamento=forma_herdada if alvo.forma_pagamento == "particular" else None,
+                     cartao_final=None, carteirinha_id=alvo.carteirinha_id)
     try:
         _cancelar_sem_commit(db, alvo, autor)
         db.flush()  # lock da consulta na ordem correta, antes do profissional
         espera.liberar_vaga(db, alvo)  # horário antigo vira oportunidade
-        nova = _criar(db, autor, paciente, dados, remarcacoes=alvo.remarcacoes + 1, origem_id=alvo.id)
+        nova = _criar(db, autor, paciente, dados, remarcacoes=alvo.remarcacoes + 1, origem_id=alvo.id,
+                      reaprovar_cartao=forma_herdada == "cartao")
         notificar_consulta_remarcada(db, paciente, alvo, nova)
     except Exception:
         db.rollback()
@@ -311,7 +391,7 @@ def remarcar(db: Session, consulta: Consulta, autor: Usuario, inicio: datetime, 
 def com_permissoes(consulta: Consulta, usuario: Usuario, avaliada: bool = False) -> dict:
     dados = {c: getattr(consulta, c) for c in (
         "id", "inicio", "fim", "status", "forma_pagamento", "preco_centavos", "remarcacoes",
-        "paciente", "profissional", "unidade", "tipo_consulta",
+        "paciente", "profissional", "unidade", "tipo_consulta", "pagamento", "carteirinha",
     )}
     return {**dados, "pode_cancelar": pode_cancelar(consulta, usuario),
             "pode_remarcar": pode_remarcar(consulta, usuario), "avaliada": avaliada}

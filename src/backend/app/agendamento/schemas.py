@@ -2,13 +2,18 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from app.convenios.schemas import CarteirinhaOut, PagamentoOut
+
 
 class MarcarIn(BaseModel):
     profissional_id: int
     unidade_id: int
     tipo_consulta_id: int
     inicio: datetime
-    forma_pagamento: str = "particular"
+    forma_pagamento: str = "particular"  # 'particular' ou 'convenio'
+    detalhe_pagamento: str | None = None  # 'cartao', 'pix' ou 'dinheiro' (particular)
+    cartao_final: str | None = None  # 4 últimos dígitos do cartão (nunca armazenado)
+    carteirinha_id: int | None = None  # obrigatório quando forma_pagamento = 'convenio'
     paciente_id: int | None = None  # obrigatório quando quem marca é a recepção
 
 
@@ -46,6 +51,8 @@ class ConsultaOut(BaseModel):
     profissional: Ref
     unidade: UnidadeRef
     tipo_consulta: TipoRef
+    pagamento: PagamentoOut | None = None
+    carteirinha: CarteirinhaOut | None = None
     pode_cancelar: bool = False
     pode_remarcar: bool = False
     avaliada: bool = False

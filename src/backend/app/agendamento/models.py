@@ -5,6 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.auth.models import Usuario
 from app.clinicas.models import Profissional, TipoConsulta, Unidade
+from app.convenios.models import Carteirinha, Pagamento
 from app.core.db import Base
 
 STATUS = (
@@ -27,6 +28,7 @@ class Consulta(Base):
         CheckConstraint("inicio < fim", name="ck_consultas_intervalo"),
         CheckConstraint("remarcacoes BETWEEN 0 AND 2", name="ck_consultas_remarcacoes"),
         CheckConstraint("anotacao IS NULL OR char_length(anotacao) <= 5000", name="ck_consultas_anotacao"),
+        CheckConstraint("forma_pagamento IN ('particular','convenio')", name="ck_consultas_forma_pagamento"),
         # rede de segurança no banco: mesmo profissional, mesmo início, só uma consulta ativa
         Index(
             "uq_consultas_profissional_inicio_ativa",
@@ -47,6 +49,7 @@ class Consulta(Base):
     status: Mapped[str] = mapped_column(String(20), default="marcada")
     forma_pagamento: Mapped[str] = mapped_column(String(20), default="particular")
     preco_centavos: Mapped[int] = mapped_column(Integer)
+    carteirinha_id: Mapped[int | None] = mapped_column(ForeignKey("carteirinhas.id", ondelete="SET NULL"))
     remarcacoes: Mapped[int] = mapped_column(Integer, default=0)
     consulta_origem_id: Mapped[int | None] = mapped_column(ForeignKey("consultas.id"))
     criado_por_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
@@ -61,6 +64,8 @@ class Consulta(Base):
     profissional: Mapped[Profissional] = relationship(lazy="joined")
     unidade: Mapped[Unidade] = relationship(lazy="joined")
     tipo_consulta: Mapped[TipoConsulta] = relationship(lazy="joined")
+    pagamento: Mapped[Pagamento | None] = relationship(back_populates="consulta", lazy="joined")
+    carteirinha: Mapped[Carteirinha | None] = relationship(lazy="joined")
 
 
 class HistoricoStatus(Base):

@@ -23,6 +23,9 @@ import AdminFeriados from "@/features/clinicas/AdminFeriados";
 import AdminProfissionais from "@/features/clinicas/AdminProfissionais";
 import AdminUnidades from "@/features/clinicas/AdminUnidades";
 import PaginaProfissional from "@/features/clinicas/PaginaProfissional";
+import AdminConvenios from "@/features/convenios/AdminConvenios";
+import CaixaDoDia from "@/features/convenios/CaixaDoDia";
+import MeusConvenios from "@/features/convenios/MeusConvenios";
 import CentralNotificacoes from "@/features/notificacoes/CentralNotificacoes";
 import { AuthProvider } from "@/shared/auth";
 import Layout from "@/shared/Layout";
@@ -44,6 +47,7 @@ export default function App() {
             <Route path="/minhas-consultas" element={<MinhasConsultas />} />
             <Route path="/minhas-consultas/:id/remarcar" element={<Remarcar />} />
             <Route path="/notificacoes" element={<CentralNotificacoes />} />
+            <Route path="/meus-convenios" element={<MeusConvenios />} />
             <Route path="/espera/inscricoes" element={<MinhasInscricoes />} />
             <Route path="/espera/ofertas" element={<Oportunidades />} />
           </Route>
@@ -56,6 +60,7 @@ export default function App() {
           <Route element={<RotaProtegida perfis={["recepcao", "admin"]} />}>
             <Route path="/recepcao/agendar" element={<AgendarRecepcao />} />
             <Route path="/recepcao/fila" element={<FilaDoDia />} />
+            <Route path="/caixa" element={<CaixaDoDia />} />
             <Route path="/recepcao/espera" element={<PainelEspera />} />
             <Route path="/relatorios" element={<Relatorios />} />
           </Route>
@@ -63,6 +68,7 @@ export default function App() {
             <Route path="/admin/unidades" element={<AdminUnidades />} />
             <Route path="/admin/especialidades" element={<AdminEspecialidades />} />
             <Route path="/admin/profissionais" element={<AdminProfissionais />} />
+            <Route path="/admin/convenios" element={<AdminConvenios />} />
             <Route path="/admin/feriados" element={<AdminFeriados />} />
             <Route path="/admin/recepcao" element={<VinculosRecepcao />} />
           </Route>

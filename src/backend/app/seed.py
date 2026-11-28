@@ -209,6 +209,25 @@ def _criar_consultas(db: Session, rng: random.Random, profissionais, pacientes, 
             faltas[paciente.id] += status == "faltou"
 
 
+def _criar_convenios(db: Session, unidades, profissionais, paciente_demo: Usuario):
+    from app.convenios.models import Carteirinha, Convenio, PlanoConvenio
+
+    unimed = Convenio(nome="Unimed", nome_busca=normalizar("Unimed"), codigo_ans="012345",
+                      unidades=unidades, profissionais=profissionais[:24])
+    hapvida = Convenio(nome="Hapvida", nome_busca=normalizar("Hapvida"), codigo_ans="654321",
+                       unidades=unidades[:2], profissionais=profissionais[24:])
+    db.add_all([unimed, hapvida])
+    db.flush()
+    plano_unimed = PlanoConvenio(convenio_id=unimed.id, nome="Unimed Essencial",
+                                 nome_busca=normalizar("Unimed Essencial"))
+    plano_hapvida = PlanoConvenio(convenio_id=hapvida.id, nome="Hapvida Premium",
+                                  nome_busca=normalizar("Hapvida Premium"))
+    db.add_all([plano_unimed, plano_hapvida])
+    db.flush()
+    db.add(Carteirinha(paciente_id=paciente_demo.id, convenio_id=unimed.id, plano_id=plano_unimed.id,
+                       numero="10000000001", validade=date(2030, 12, 31)))
+
+
 def popular(db: Session, semente: int = 42) -> bool:
     """Cria os dados de demonstração. Devolve False se já existiam."""
     dados = json.loads(ARQUIVO.read_text(encoding="utf-8"))
@@ -226,6 +245,7 @@ def popular(db: Session, semente: int = 42) -> bool:
             .on_conflict_do_nothing()
         )
     profissionais = _criar_profissionais(db, dados, rng, unidades, especialidades, demo["profissional"])
+    _criar_convenios(db, unidades, profissionais, demo["paciente"])
     _criar_consultas(db, rng, profissionais, pacientes, demo["recepcao"])
     db.commit()
     return True
