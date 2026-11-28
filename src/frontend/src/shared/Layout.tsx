@@ -10,6 +10,7 @@ const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
     { para: "/espera/ofertas", rotulo: "Minhas oportunidades" },
   ],
   profissional: [
+    { para: "/painel-profissional", rotulo: "Meu painel" },
     { para: "/profissional/agenda", rotulo: "Minha agenda" },
     { para: "/profissional/disponibilidade", rotulo: "Disponibilidade" },
     { para: "/profissional/avaliacoes", rotulo: "Minhas avaliações" },

@@ -6,6 +6,7 @@ import MinhasAvaliacoes from "@/features/avaliacoes/MinhasAvaliacoes";
 import MinhasInscricoes from "@/features/espera/MinhasInscricoes";
 import Oportunidades from "@/features/espera/Oportunidades";
 import PainelEspera from "@/features/espera/PainelEspera";
+import MeuPainel from "@/features/painel/MeuPainel";
 import Relatorios from "@/features/relatorios/Relatorios";
 import FilaDoDia from "@/features/atendimento/FilaDoDia";
 import VinculosRecepcao from "@/features/atendimento/VinculosRecepcao";
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/espera/ofertas" element={<Oportunidades />} />
           </Route>
           <Route element={<RotaProtegida perfis={["profissional"]} />}>
+            <Route path="/painel-profissional" element={<MeuPainel />} />
             <Route path="/profissional/agenda" element={<AgendaProfissional />} />
             <Route path="/profissional/disponibilidade" element={<Disponibilidade />} />
             <Route path="/profissional/avaliacoes" element={<MinhasAvaliacoes />} />
