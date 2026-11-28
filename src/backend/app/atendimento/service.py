@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.agendamento.models import Consulta
 from app.agendamento.service import com_permissoes, mudar_status, obter_para_transicao
 from app.atendimento.models import recepcao_unidade
+from app.auditoria.service import registrar as registrar_auditoria
 from app.auth.models import Usuario
 from app.clinicas.models import Profissional, Unidade
 from app.core.erros import NaoEncontrado, Proibido, RegraViolada
@@ -30,6 +31,12 @@ def check_in(db: Session, consulta_id: int, autor: Usuario) -> Consulta:
         raise RegraViolada("O check-in só é possível no dia da consulta, a partir de 1 hora antes do horário.")
     mudar_status(db, consulta, "confirmada", autor)
     consulta.chegada_em = agora
+    registrar_auditoria(
+        db, acao="consulta.check_in", entidade="consulta", entidade_id=consulta.id,
+        unidade_id=consulta.unidade_id, usuario=autor,
+        detalhes={"paciente_id": consulta.paciente_id, "profissional_id": consulta.profissional_id,
+                  "inicio": consulta.inicio.isoformat()},
+    )
     db.commit()
     return consulta
 
@@ -58,6 +65,13 @@ def finalizar(db: Session, consulta_id: int, autor: Usuario, anotacao: str) -> C
     mudar_status(db, consulta, "realizada", autor)
     consulta.atendimento_fim = agora_utc()
     consulta.anotacao = texto
+    registrar_auditoria(  # sem conteúdo clínico: apenas identificação e horários
+        db, acao="consulta.finalizar", entidade="consulta", entidade_id=consulta.id,
+        unidade_id=consulta.unidade_id, usuario=autor,
+        detalhes={"paciente_id": consulta.paciente_id, "profissional_id": consulta.profissional_id,
+                  "inicio": consulta.inicio.isoformat(),
+                  "atendimento_inicio": consulta.atendimento_inicio.isoformat()},
+    )
     paciente = db.get(Usuario, consulta.paciente_id)
     notificar_consulta_realizada(db, paciente, consulta)  # convite para avaliar
     db.commit()
@@ -87,6 +101,12 @@ def marcar_faltou(db: Session, consulta_id: int, autor: Usuario) -> Consulta:
     if agora_utc() < consulta.inicio + ANTECEDENCIA_FALTA:
         raise RegraViolada("Só é possível marcar falta 30 minutos após o horário da consulta.")
     mudar_status(db, consulta, "faltou", autor)
+    registrar_auditoria(
+        db, acao="consulta.faltou", entidade="consulta", entidade_id=consulta.id,
+        unidade_id=consulta.unidade_id, usuario=autor,
+        detalhes={"paciente_id": consulta.paciente_id, "profissional_id": consulta.profissional_id,
+                  "inicio": consulta.inicio.isoformat()},
+    )
     db.commit()
     return consulta
 

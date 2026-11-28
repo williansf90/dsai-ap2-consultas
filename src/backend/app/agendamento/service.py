@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.agenda.service import carregar_dados_agenda, gerar_horarios, tipo_do_profissional
 from app.agendamento.models import STATUS_ATIVOS, Consulta, HistoricoStatus
 from app.agendamento.schemas import MarcarIn
+from app.auditoria.service import registrar as registrar_auditoria
 from app.auth.models import Usuario
 from app.auth.service import somente_digitos
 from app.avaliacoes.models import Avaliacao
@@ -312,15 +313,27 @@ def pode_remarcar(consulta: Consulta, usuario: Usuario) -> bool:
     return pode_cancelar(consulta, usuario) and consulta.remarcacoes < MAX_REMARCACOES
 
 
-def _estornar_pagamento(consulta: Consulta) -> None:
-    """RN10: qualquer cancelamento (paciente > 24 h ou clínica) estorna o pagamento."""
+def _estornar_pagamento(db: Session, consulta: Consulta, motivo: str) -> None:
+    """RN10: qualquer cancelamento (paciente > 24 h ou clínica) estorna o pagamento.
+
+    Operação automática: o registro de auditoria tem responsável "sistema".
+    """
     pagamento = consulta.pagamento
     if pagamento is not None and pagamento.status != "estornado":
         pagamento.status = "estornado"
         pagamento.estornado_em = agora_utc()
+        registrar_auditoria(
+            db, acao="pagamento.estornar", entidade="pagamento", entidade_id=pagamento.id,
+            unidade_id=consulta.unidade_id, usuario=None,
+            detalhes={"consulta_id": consulta.id, "forma": pagamento.forma,
+                      "valor_centavos": pagamento.valor_centavos, "motivo": motivo},
+        )
 
 
-def _cancelar_sem_commit(db: Session, consulta: Consulta, autor: Usuario) -> None:
+def _cancelar_sem_commit(
+    db: Session, consulta: Consulta, autor: Usuario,
+    *, auditar_cancelamento: bool = True, motivo_estorno: str = "cancelamento",
+) -> None:
     if consulta.status not in ("marcada", "confirmada"):
         raise RegraViolada(f"Não é possível cancelar uma consulta com status '{consulta.status}'.")
     if autor.perfil in EQUIPE:
@@ -331,7 +344,14 @@ def _cancelar_sem_commit(db: Session, consulta: Consulta, autor: Usuario) -> Non
         if consulta.inicio - agora_utc() < ANTECEDENCIA_CANCELAMENTO:
             raise RegraViolada("Faltam menos de 24 horas: só a recepção pode cancelar ou remarcar.")
         mudar_status(db, consulta, "cancelada_paciente", autor)
-    _estornar_pagamento(consulta)
+    _estornar_pagamento(db, consulta, motivo_estorno)
+    if auditar_cancelamento:
+        registrar_auditoria(
+            db, acao="consulta.cancelar", entidade="consulta", entidade_id=consulta.id,
+            unidade_id=consulta.unidade_id, usuario=autor,
+            detalhes={"novo_status": consulta.status, "paciente_id": consulta.paciente_id,
+                      "profissional_id": consulta.profissional_id, "inicio": consulta.inicio.isoformat()},
+        )
 
 
 def cancelar(db: Session, consulta: Consulta, autor: Usuario) -> Consulta:
@@ -373,11 +393,18 @@ def remarcar(db: Session, consulta: Consulta, autor: Usuario, inicio: datetime, 
                      detalhe_pagamento=forma_herdada if alvo.forma_pagamento == "particular" else None,
                      cartao_final=None, carteirinha_id=alvo.carteirinha_id)
     try:
-        _cancelar_sem_commit(db, alvo, autor)
+        _cancelar_sem_commit(db, alvo, autor, auditar_cancelamento=False, motivo_estorno="remarcacao")
         db.flush()  # lock da consulta na ordem correta, antes do profissional
         espera.liberar_vaga(db, alvo)  # horário antigo vira oportunidade
         nova = _criar(db, autor, paciente, dados, remarcacoes=alvo.remarcacoes + 1, origem_id=alvo.id,
                       reaprovar_cartao=forma_herdada == "cartao")
+        registrar_auditoria(
+            db, acao="consulta.remarcar", entidade="consulta", entidade_id=alvo.id,
+            unidade_id=alvo.unidade_id, usuario=autor,
+            detalhes={"nova_consulta_id": nova.id, "novo_inicio": nova.inicio.isoformat(),
+                      "nova_unidade_id": nova.unidade_id, "paciente_id": alvo.paciente_id,
+                      "profissional_id": alvo.profissional_id},
+        )
         notificar_consulta_remarcada(db, paciente, alvo, nova)
     except Exception:
         db.rollback()

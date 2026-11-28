@@ -47,58 +47,59 @@ def detalhar_convenio(convenio_id: int, db: Session = Depends(get_db)):
 
 
 @router.post(
-    "/convenios", response_model=ConvenioOut, status_code=status.HTTP_201_CREATED, dependencies=[Depends(so_admin)]
+    "/convenios", response_model=ConvenioOut, status_code=status.HTTP_201_CREATED
 )
-def criar_convenio(dados: ConvenioIn, db: Session = Depends(get_db)):
-    return service.criar_convenio(db, dados)
+def criar_convenio(dados: ConvenioIn, usuario=Depends(so_admin), db: Session = Depends(get_db)):
+    return service.criar_convenio(db, dados, usuario)
 
 
-@router.patch("/convenios/{convenio_id}", response_model=ConvenioOut, dependencies=[Depends(so_admin)])
-def editar_convenio(convenio_id: int, dados: ConvenioEdicao, db: Session = Depends(get_db)):
-    return service.editar_convenio(db, convenio_id, dados)
+@router.patch("/convenios/{convenio_id}", response_model=ConvenioOut)
+def editar_convenio(convenio_id: int, dados: ConvenioEdicao, usuario=Depends(so_admin), db: Session = Depends(get_db)):
+    return service.editar_convenio(db, convenio_id, dados, usuario)
 
 
 @router.post(
     "/convenios/{convenio_id}/planos",
     response_model=PlanoOut,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(so_admin)],
 )
-def criar_plano(convenio_id: int, dados: PlanoIn, db: Session = Depends(get_db)):
-    return service.criar_plano(db, convenio_id, dados)
+def criar_plano(convenio_id: int, dados: PlanoIn, usuario=Depends(so_admin), db: Session = Depends(get_db)):
+    return service.criar_plano(db, convenio_id, dados, usuario)
 
 
-@router.patch("/planos/{plano_id}", response_model=PlanoOut, dependencies=[Depends(so_admin)])
-def editar_plano(plano_id: int, dados: PlanoEdicao, db: Session = Depends(get_db)):
-    return service.editar_plano(db, plano_id, dados)
+@router.patch("/planos/{plano_id}", response_model=PlanoOut)
+def editar_plano(plano_id: int, dados: PlanoEdicao, usuario=Depends(so_admin), db: Session = Depends(get_db)):
+    return service.editar_plano(db, plano_id, dados, usuario)
 
 
-@router.post("/convenios/{convenio_id}/unidades", response_model=ConvenioOut, dependencies=[Depends(so_admin)])
-def associar_unidade(convenio_id: int, dados: AssociarUnidadeIn, db: Session = Depends(get_db)):
-    return service.associar_unidade(db, convenio_id, dados.unidade_id)
+@router.post("/convenios/{convenio_id}/unidades", response_model=ConvenioOut)
+def associar_unidade(convenio_id: int, dados: AssociarUnidadeIn, usuario=Depends(so_admin), db: Session = Depends(get_db)):
+    return service.associar_unidade(db, convenio_id, dados.unidade_id, usuario)
 
 
 @router.delete(
     "/convenios/{convenio_id}/unidades/{unidade_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(so_admin)],
 )
-def desassociar_unidade(convenio_id: int, unidade_id: int, db: Session = Depends(get_db)):
-    service.desassociar_unidade(db, convenio_id, unidade_id)
+def desassociar_unidade(convenio_id: int, unidade_id: int, usuario=Depends(so_admin), db: Session = Depends(get_db)):
+    service.desassociar_unidade(db, convenio_id, unidade_id, usuario)
 
 
-@router.post("/convenios/{convenio_id}/profissionais", response_model=ConvenioOut, dependencies=[Depends(so_admin)])
-def associar_profissional(convenio_id: int, dados: AssociarProfissionalIn, db: Session = Depends(get_db)):
-    return service.associar_profissional(db, convenio_id, dados.profissional_id)
+@router.post("/convenios/{convenio_id}/profissionais", response_model=ConvenioOut)
+def associar_profissional(
+    convenio_id: int, dados: AssociarProfissionalIn, usuario=Depends(so_admin), db: Session = Depends(get_db)
+):
+    return service.associar_profissional(db, convenio_id, dados.profissional_id, usuario)
 
 
 @router.delete(
     "/convenios/{convenio_id}/profissionais/{profissional_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(so_admin)],
 )
-def desassociar_profissional(convenio_id: int, profissional_id: int, db: Session = Depends(get_db)):
-    service.desassociar_profissional(db, convenio_id, profissional_id)
+def desassociar_profissional(
+    convenio_id: int, profissional_id: int, usuario=Depends(so_admin), db: Session = Depends(get_db)
+):
+    service.desassociar_profissional(db, convenio_id, profissional_id, usuario)
 
 
 # ---------- carteirinhas ----------

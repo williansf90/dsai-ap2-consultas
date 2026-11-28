@@ -7,6 +7,7 @@ from app.agenda.router import publico as agenda_publico
 from app.agenda.router import router as agenda_router
 from app.agendamento.router import router as agendamento_router
 from app.atendimento.router import router as atendimento_router
+from app.auditoria.router import router as auditoria_router
 from app.auth.router import router as auth_router
 from app.avaliacoes.router import publico as avaliacoes_publico
 from app.avaliacoes.router import router as avaliacoes_router
@@ -30,6 +31,7 @@ ROUTERS = (
     busca_router,
     agendamento_router,
     atendimento_router,
+    auditoria_router,
     notificacoes_router,
     avaliacoes_router,
     avaliacoes_publico,

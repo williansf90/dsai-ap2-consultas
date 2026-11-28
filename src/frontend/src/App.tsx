@@ -8,6 +8,7 @@ import Oportunidades from "@/features/espera/Oportunidades";
 import PainelEspera from "@/features/espera/PainelEspera";
 import MeuPainel from "@/features/painel/MeuPainel";
 import Relatorios from "@/features/relatorios/Relatorios";
+import Auditoria from "@/features/auditoria/Auditoria";
 import FilaDoDia from "@/features/atendimento/FilaDoDia";
 import VinculosRecepcao from "@/features/atendimento/VinculosRecepcao";
 import ConfirmarAgendamento from "@/features/agendamento/ConfirmarAgendamento";
@@ -63,6 +64,7 @@ export default function App() {
             <Route path="/caixa" element={<CaixaDoDia />} />
             <Route path="/recepcao/espera" element={<PainelEspera />} />
             <Route path="/relatorios" element={<Relatorios />} />
+            <Route path="/auditoria" element={<Auditoria />} />
           </Route>
           <Route element={<RotaProtegida perfis={["admin"]} />}>
             <Route path="/admin/unidades" element={<AdminUnidades />} />

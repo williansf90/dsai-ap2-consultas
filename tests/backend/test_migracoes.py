@@ -27,6 +27,7 @@ REVISAO_ATENDIMENTO = "d4a8c1e6b3f2"
 REVISAO_AVALIACOES = "f1e2d3c4b5a6"
 REVISAO_ESPERA = "a9c8b7d6e5f4"
 REVISAO_CONVENIOS = "a1b2c3d4e5f6"
+REVISAO_AUDITORIA = "3a5b7c9d1e2f"
 
 
 @pytest.fixture(scope="module")
@@ -224,6 +225,23 @@ def test_migracao_de_convenios_cria_tabelas_e_alteracoes_e_reverte(url_migracao)
                        "carteirinhas", "pagamentos"):
             assert not _tabela_existe(conn, tabela)
         assert "carteirinha_id" not in _colunas_de(conn, "consultas")
+
+
+def test_migracao_de_auditoria_cria_tabela_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "registros_auditoria")
+        for coluna in ("id", "usuario_id", "perfil", "acao", "entidade", "entidade_id",
+                       "unidade_id", "detalhes", "criado_em"):
+            assert coluna in _colunas_de(conn, "registros_auditoria")
+        definicao = _definicao_check(conn, "registros_auditoria", "ck_registros_auditoria_perfil")
+        for perfil in ("paciente", "profissional", "recepcao", "admin", "sistema"):
+            assert perfil in definicao
+        indice = _definicao_indice(conn, "ix_registros_auditoria_criado_em")
+        assert "registros_auditoria" in indice
+    _alembic(url_migracao, "downgrade", REVISAO_CONVENIOS)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "registros_auditoria")
 
 
 def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.agendamento.models import Consulta
 from app.atendimento.service import unidades_permitidas
+from app.auditoria.service import registrar as registrar_auditoria
 from app.auth.models import Usuario
 from app.clinicas.models import Profissional, Unidade
 from app.clinicas.service import obter
@@ -50,17 +51,23 @@ def _validar_nome_e_ans(db: Session, nome: str, codigo_ans: str, exceto_id: int 
     return nome, codigo
 
 
-def criar_convenio(db: Session, dados: ConvenioIn) -> Convenio:
+def criar_convenio(db: Session, dados: ConvenioIn, usuario: Usuario) -> Convenio:
     nome, codigo = _validar_nome_e_ans(db, dados.nome, dados.codigo_ans)
     convenio = Convenio(nome=nome, nome_busca=normalizar(nome), codigo_ans=codigo)
     db.add(convenio)
+    db.flush()
+    registrar_auditoria(
+        db, acao="convenio.criar", entidade="convenio", entidade_id=convenio.id,
+        usuario=usuario, detalhes={"nome": nome, "codigo_ans": codigo},
+    )
     db.commit()
     return convenio
 
 
-def editar_convenio(db: Session, convenio_id: int, dados: ConvenioEdicao) -> Convenio:
+def editar_convenio(db: Session, convenio_id: int, dados: ConvenioEdicao, usuario: Usuario) -> Convenio:
     convenio = obter(db, Convenio, convenio_id, "Convênio")
     valores = dados.model_dump(exclude_unset=True)
+    ativo_antes = convenio.ativo
     if "nome" in valores or "codigo_ans" in valores:
         nome, codigo = _validar_nome_e_ans(
             db, valores.get("nome", convenio.nome), valores.get("codigo_ans", convenio.codigo_ans),
@@ -69,6 +76,21 @@ def editar_convenio(db: Session, convenio_id: int, dados: ConvenioEdicao) -> Con
         convenio.nome, convenio.nome_busca, convenio.codigo_ans = nome, normalizar(nome), codigo
     if "ativo" in valores:
         convenio.ativo = valores["ativo"]
+    if "ativo" in valores and valores["ativo"] is False and ativo_antes:
+        registrar_auditoria(
+            db, acao="convenio.desativar", entidade="convenio", entidade_id=convenio.id,
+            usuario=usuario, detalhes={"nome": convenio.nome, "codigo_ans": convenio.codigo_ans},
+        )
+    else:
+        detalhes = {"alterados": sorted(valores)}
+        if "nome" in valores:
+            detalhes["nome"] = valores["nome"]
+        if "codigo_ans" in valores:
+            detalhes["codigo_ans"] = valores["codigo_ans"]
+        registrar_auditoria(
+            db, acao="convenio.editar", entidade="convenio", entidade_id=convenio.id,
+            usuario=usuario, detalhes=detalhes,
+        )
     db.commit()
     return convenio
 
@@ -80,8 +102,8 @@ def _convenio_do_plano(db: Session, plano_id: int, convenio_id: int) -> PlanoCon
     return plano
 
 
-def criar_plano(db: Session, convenio_id: int, dados: PlanoIn) -> PlanoConvenio:
-    obter(db, Convenio, convenio_id, "Convênio")
+def criar_plano(db: Session, convenio_id: int, dados: PlanoIn, usuario: Usuario) -> PlanoConvenio:
+    convenio = obter(db, Convenio, convenio_id, "Convênio")
     nome = dados.nome.strip()
     if not nome:
         raise RegraViolada("Informe o nome do plano.")
@@ -91,11 +113,16 @@ def criar_plano(db: Session, convenio_id: int, dados: PlanoIn) -> PlanoConvenio:
         raise Conflito("Este convênio já tem um plano com este nome.")
     plano = PlanoConvenio(convenio_id=convenio_id, nome=nome, nome_busca=normalizar(nome))
     db.add(plano)
+    db.flush()
+    registrar_auditoria(
+        db, acao="plano.criar", entidade="plano", entidade_id=plano.id, usuario=usuario,
+        detalhes={"convenio_id": convenio.id, "convenio_nome": convenio.nome, "nome": nome},
+    )
     db.commit()
     return plano
 
 
-def editar_plano(db: Session, plano_id: int, dados: PlanoEdicao) -> PlanoConvenio:
+def editar_plano(db: Session, plano_id: int, dados: PlanoEdicao, usuario: Usuario) -> PlanoConvenio:
     plano = obter(db, PlanoConvenio, plano_id, "Plano")
     valores = dados.model_dump(exclude_unset=True)
     if "nome" in valores:
@@ -110,50 +137,83 @@ def editar_plano(db: Session, plano_id: int, dados: PlanoEdicao) -> PlanoConveni
         plano.nome, plano.nome_busca = nome, normalizar(nome)
     if "ativo" in valores:
         plano.ativo = valores["ativo"]
+    detalhes = {"alterados": sorted(valores), "convenio_id": plano.convenio_id}
+    if "nome" in valores:
+        detalhes["nome"] = valores["nome"]
+    registrar_auditoria(
+        db, acao="plano.editar", entidade="plano", entidade_id=plano.id,
+        usuario=usuario, detalhes=detalhes,
+    )
     db.commit()
     return plano
 
 
-def associar_unidade(db: Session, convenio_id: int, unidade_id: int) -> Convenio:
+def associar_unidade(db: Session, convenio_id: int, unidade_id: int, usuario: Usuario) -> Convenio:
     convenio = obter(db, Convenio, convenio_id, "Convênio")
-    obter(db, Unidade, unidade_id, "Unidade")
+    unidade = obter(db, Unidade, unidade_id, "Unidade")
     db.execute(
         pg_insert(convenio_unidade)
         .values(convenio_id=convenio_id, unidade_id=unidade_id)
         .on_conflict_do_nothing()
     )
-    db.commit()
-    db.expire(convenio)  # expire_on_commit=False: recarrega as coleções no acesso
-    return convenio
-
-
-def desassociar_unidade(db: Session, convenio_id: int, unidade_id: int) -> None:
-    obter(db, Convenio, convenio_id, "Convênio")
-    db.execute(delete(convenio_unidade).where(
-        convenio_unidade.c.convenio_id == convenio_id, convenio_unidade.c.unidade_id == unidade_id
-    ))
-    db.commit()
-
-
-def associar_profissional(db: Session, convenio_id: int, profissional_id: int) -> Convenio:
-    convenio = obter(db, Convenio, convenio_id, "Convênio")
-    obter(db, Profissional, profissional_id, "Profissional")
-    db.execute(
-        pg_insert(profissional_convenio)
-        .values(profissional_id=profissional_id, convenio_id=convenio_id)
-        .on_conflict_do_nothing()
+    registrar_auditoria(
+        db, acao="convenio.associar_unidade", entidade="convenio", entidade_id=convenio.id,
+        unidade_id=unidade_id, usuario=usuario,
+        detalhes={"convenio_id": convenio.id, "convenio_nome": convenio.nome,
+                  "unidade_id": unidade.id, "unidade_nome": unidade.nome},
     )
     db.commit()
     db.expire(convenio)  # expire_on_commit=False: recarrega as coleções no acesso
     return convenio
 
 
-def desassociar_profissional(db: Session, convenio_id: int, profissional_id: int) -> None:
-    obter(db, Convenio, convenio_id, "Convênio")
+def desassociar_unidade(db: Session, convenio_id: int, unidade_id: int, usuario: Usuario) -> None:
+    convenio = obter(db, Convenio, convenio_id, "Convênio")
+    unidade = obter(db, Unidade, unidade_id, "Unidade")
+    db.execute(delete(convenio_unidade).where(
+        convenio_unidade.c.convenio_id == convenio_id, convenio_unidade.c.unidade_id == unidade_id
+    ))
+    registrar_auditoria(
+        db, acao="convenio.desassociar_unidade", entidade="convenio", entidade_id=convenio.id,
+        unidade_id=unidade_id, usuario=usuario,
+        detalhes={"convenio_id": convenio.id, "convenio_nome": convenio.nome,
+                  "unidade_id": unidade.id, "unidade_nome": unidade.nome},
+    )
+    db.commit()
+
+
+def associar_profissional(db: Session, convenio_id: int, profissional_id: int, usuario: Usuario) -> Convenio:
+    convenio = obter(db, Convenio, convenio_id, "Convênio")
+    profissional = obter(db, Profissional, profissional_id, "Profissional")
+    db.execute(
+        pg_insert(profissional_convenio)
+        .values(profissional_id=profissional_id, convenio_id=convenio_id)
+        .on_conflict_do_nothing()
+    )
+    registrar_auditoria(
+        db, acao="convenio.associar_profissional", entidade="convenio", entidade_id=convenio.id,
+        usuario=usuario,
+        detalhes={"convenio_id": convenio.id, "convenio_nome": convenio.nome,
+                  "profissional_id": profissional.id, "profissional_nome": profissional.nome},
+    )
+    db.commit()
+    db.expire(convenio)  # expire_on_commit=False: recarrega as coleções no acesso
+    return convenio
+
+
+def desassociar_profissional(db: Session, convenio_id: int, profissional_id: int, usuario: Usuario) -> None:
+    convenio = obter(db, Convenio, convenio_id, "Convênio")
+    profissional = obter(db, Profissional, profissional_id, "Profissional")
     db.execute(delete(profissional_convenio).where(
         profissional_convenio.c.profissional_id == profissional_id,
         profissional_convenio.c.convenio_id == convenio_id,
     ))
+    registrar_auditoria(
+        db, acao="convenio.desassociar_profissional", entidade="convenio", entidade_id=convenio.id,
+        usuario=usuario,
+        detalhes={"convenio_id": convenio.id, "convenio_nome": convenio.nome,
+                  "profissional_id": profissional.id, "profissional_nome": profissional.nome},
+    )
     db.commit()
 
 
@@ -263,5 +323,11 @@ def confirmar_pagamento(db: Session, usuario: Usuario, pagamento_id: int) -> Pag
         raise RegraViolada("Apenas pagamentos pendentes podem ser confirmados.")
     pagamento.status = "pago"
     pagamento.pago_em = agora_utc()
+    registrar_auditoria(
+        db, acao="pagamento.confirmar", entidade="pagamento", entidade_id=pagamento.id,
+        unidade_id=pagamento.consulta.unidade_id, usuario=usuario,
+        detalhes={"consulta_id": pagamento.consulta_id, "forma": pagamento.forma,
+                  "valor_centavos": pagamento.valor_centavos},
+    )
     db.commit()
     return pagamento
