@@ -26,7 +26,7 @@ convênio, parcelamento, cobrança recorrente, estorno manual e baixa parcial de
 
 ## Modelo de dados
 
-Todas as tabelas novas são criadas por uma migração Alembic após `f1e2d3c4b5a6`.
+Todas as tabelas novas são criadas por uma migração Alembic após `a9c8b7d6e5f4` (head atual).
 
 | Tabela | Colunas | Observações |
 |---|---|---|
@@ -105,7 +105,7 @@ Todas as tabelas novas são criadas por uma migração Alembic após `f1e2d3c4b5
 
 ## Seed e migração
 
-- Migração Alembic única (após `f1e2d3c4b5a6`) criando as 6 estruturas novas e alterando
+- Migração Alembic única (`a1b2c3d4e5f6`, após `a9c8b7d6e5f4`) criando as 6 estruturas novas e alterando
   `consultas`; downgrade reversível.
 - Seed de demonstração: 2 convênios com planos, associações a unidades/profissionais e uma
   carteirinha para o paciente demo.
