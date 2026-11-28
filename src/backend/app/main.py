@@ -16,6 +16,7 @@ from app.core.erros import ErroDominio, tratar_erro_dominio
 from app.espera.router import router as espera_router
 from app.health.router import router as health_router
 from app.notificacoes.router import router as notificacoes_router
+from app.relatorios.router import router as relatorios_router
 
 ROUTERS = (
     health_router,
@@ -30,6 +31,7 @@ ROUTERS = (
     avaliacoes_router,
     avaliacoes_publico,
     espera_router,
+    relatorios_router,
 )
 # build do frontend copiado pelo Dockerfile
 PASTA_ESTATICOS = Path(__file__).parent / "static"

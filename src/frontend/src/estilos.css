@@ -1358,3 +1358,70 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- relatórios e indicadores de gestão ---------- */
+.relatorio-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--mc-esp-3);
+  margin-bottom: var(--mc-esp-5);
+}
+.relatorio-filtros .campo {
+  flex: 1;
+  min-width: 150px;
+}
+.indicadores-grade {
+  list-style: none;
+  margin: 0 0 var(--mc-esp-5);
+  padding: 0;
+  display: grid;
+  gap: var(--mc-esp-3);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.indicador-cartao {
+  margin: 0;
+  display: grid;
+  gap: var(--mc-esp-1);
+}
+.indicador-rotulo {
+  color: var(--mc-suave);
+  font-size: var(--mc-tam-caption);
+}
+.indicador-valor {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.grafico {
+  overflow-x: auto;
+  margin-bottom: var(--mc-esp-5);
+}
+.grafico-barras {
+  display: flex;
+  align-items: stretch;
+  gap: var(--mc-esp-2);
+  min-width: max-content;
+  height: 220px;
+}
+.grafico-coluna {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--mc-esp-1);
+  justify-items: center;
+  width: 44px;
+  min-width: 44px;
+}
+.grafico-valor,
+.grafico-rotulo {
+  font-size: var(--mc-tam-caption);
+  color: var(--mc-suave);
+  font-variant-numeric: tabular-nums;
+}
+.grafico-barra {
+  width: 100%;
+  min-height: 2px;
+  align-self: end;
+  background: var(--mc-teal-700);
+  border-radius: var(--mc-raio-controle) var(--mc-raio-controle) 0 0;
+}
