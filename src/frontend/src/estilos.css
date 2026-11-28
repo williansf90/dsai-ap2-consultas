@@ -1361,15 +1361,48 @@ th {
 
 /* ---------- relatórios e indicadores de gestão ---------- */
 .relatorio-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
+  display: grid;
+  grid-template-columns: 1fr; /* celular: empilhado, botão com largura total */
   gap: var(--mc-esp-3);
+  align-items: end;
   margin-bottom: var(--mc-esp-5);
 }
+/* as trilhas internas do label respeitam a largura disponível: nada estoura
+   sobre o elemento vizinho, mesmo com opções longas (ex.: nome de profissional) */
 .relatorio-filtros .campo {
-  flex: 1;
-  min-width: 150px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.relatorio-filtros .campo input,
+.relatorio-filtros .campo select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.relatorio-filtros button {
+  width: 100%;
+  white-space: nowrap; /* o botão não é espremido nem quebra de linha */
+}
+@media (min-width: 768px) {
+  /* tablet: duas colunas; o botão fica em linha própria, no tamanho natural */
+  .relatorio-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .relatorio-filtros button {
+    grid-column: 1 / -1;
+    width: auto;
+    justify-self: start;
+  }
+}
+@media (min-width: 1024px) {
+  /* desktop: quatro campos com largura igual + coluna própria para o botão */
+  .relatorio-filtros {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  }
+  .relatorio-filtros button {
+    grid-column: auto;
+    justify-self: auto;
+  }
 }
 .indicadores-grade {
   list-style: none;
