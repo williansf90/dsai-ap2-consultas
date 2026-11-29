@@ -1540,3 +1540,166 @@ th {
   font-variant-numeric: tabular-nums;
   color: var(--mc-teal-700);
 }
+
+/* ---------- seleção de horários: faixa de dias + calendário ---------- */
+.seletor-dias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mc-esp-3);
+}
+.faixa-dias {
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+  gap: var(--mc-esp-2);
+  min-width: 0;
+}
+.faixa-seta {
+  padding-inline: var(--mc-esp-2);
+  flex-shrink: 0;
+}
+.faixa-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(52px, 1fr));
+  gap: var(--mc-esp-1);
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto; /* celular: faixa deslizável */
+  padding: var(--mc-esp-1);
+  scrollbar-width: thin;
+}
+.faixa-dia {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--mc-esp-1) var(--mc-esp-2);
+  background: var(--mc-superficie);
+  color: var(--mc-texto);
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio-controle);
+}
+.faixa-dia:hover:not(:disabled) {
+  border-color: var(--mc-teal-700);
+}
+.faixa-dia:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.faixa-dia.ativo,
+.faixa-dia[aria-pressed="true"] {
+  background: var(--mc-teal-700);
+  border-color: var(--mc-teal-700);
+  color: var(--mc-sobre-teal);
+}
+.faixa-dia-semana {
+  font-size: var(--mc-tam-caption);
+  text-transform: capitalize;
+}
+.faixa-dia-numero {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.faixa-dia-contagem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0 4px;
+  border-radius: var(--mc-raio-pilula);
+  background: var(--mc-teal-50);
+  color: var(--mc-teal-700);
+  font-size: var(--mc-tam-caption);
+  font-variant-numeric: tabular-nums;
+}
+.faixa-dia.ativo .faixa-dia-contagem {
+  background: var(--mc-superficie);
+}
+.seletor-dias-calendario {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-esp-2);
+}
+.horarios-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+@media (max-width: 640px) {
+  .horarios-grade {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); /* 2–3 colunas */
+  }
+  .faixa-semana {
+    grid-template-columns: repeat(7, 44px);
+    justify-content: start;
+  }
+  .faixa-dia {
+    min-height: 52px;
+  }
+}
+.calendario-mensal {
+  display: grid;
+  gap: var(--mc-esp-3);
+  min-width: min(100%, 336px);
+}
+.calendario-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-esp-2);
+}
+.calendario-mes {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.calendario-grade {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.calendario-semana {
+  text-align: center;
+  font-size: var(--mc-tam-caption);
+  color: var(--mc-suave);
+  padding-bottom: var(--mc-esp-1);
+}
+.calendario-dia {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--mc-esp-1);
+  background: transparent;
+  color: var(--mc-texto);
+  border: 1px solid transparent;
+  border-radius: var(--mc-raio-controle);
+  font-variant-numeric: tabular-nums;
+}
+.calendario-dia:hover:not(:disabled) {
+  border-color: var(--mc-teal-700);
+}
+.calendario-dia:disabled {
+  color: var(--mc-suave);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.calendario-dia[aria-current="date"] {
+  background: var(--mc-teal-700);
+  border-color: var(--mc-teal-700);
+  color: var(--mc-sobre-teal);
+}
+.calendario-dia-ponto {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mc-teal-500);
+}
+.calendario-dia[aria-current="date"] .calendario-dia-ponto {
+  background: var(--mc-superficie);
+}
