@@ -46,7 +46,13 @@ def test_rotas_protegidas_exigem_token(client):
     publicas = {"/api/health", "/api/auth/cadastro", "/api/auth/login", "/api/auth/renovar"}
     for rota in app.routes:
         caminho = getattr(rota, "path", "")
-        if not caminho.startswith("/api") or caminho in publicas or caminho.startswith("/api/publico"):
+        if (
+            not caminho.startswith("/api")
+            or caminho in publicas
+            or caminho.startswith("/api/publico")
+            or caminho.startswith("/api/termos-consentimento/aceitar")
+            or caminho.startswith("/api/termos-consentimento/recusar")
+        ):
             continue
         caminho = re.sub(r"\{[^}]+\}", "1", caminho)
         metodo = sorted(rota.methods)[0]

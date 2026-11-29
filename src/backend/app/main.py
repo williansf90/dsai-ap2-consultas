@@ -1,5 +1,8 @@
 from pathlib import Path
 
+import logging
+import re
+
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 
@@ -18,6 +21,7 @@ from app.convenios.router import router as convenios_router
 from app.core.erros import ErroDominio, tratar_erro_dominio
 from app.documentos.router import router as documentos_router
 from app.espera.router import router as espera_router
+from app.termos_consentimento.router import router as termos_consentimento_router
 from app.health.router import router as health_router
 from app.notificacoes.router import router as notificacoes_router
 from app.painel.router import router as painel_router
@@ -50,6 +54,7 @@ ROUTERS = (
     prontuario_router,
     repasses_router,
     salas_router,
+    termos_consentimento_router,
 )
 # build do frontend copiado pelo Dockerfile
 PASTA_ESTATICOS = Path(__file__).parent / "static"
@@ -69,6 +74,32 @@ def servir_frontend(app: FastAPI, pasta: Path) -> None:
         return FileResponse(raiz / "index.html")
 
 
+_TOKEN_PATH_RE = re.compile(
+    r"^(/api/termos-consentimento/(?:aceitar|recusar)/)[^/]+(\?.*)?$"
+)
+
+
+class _TokenPathRedactFilter(logging.Filter):
+    """Redige o token do caminho da URL nos access-logs do uvicorn para
+    as rotas públicas de aceite/recusa, sem enfraquecer o log das demais rotas."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = getattr(record, "args", None)
+        if isinstance(args, tuple) and len(args) == 5:
+            client_addr, method, full_path, http_version, status_code = args
+            if isinstance(full_path, str):
+                m = _TOKEN_PATH_RE.match(full_path)
+                if m:
+                    record.args = (
+                        client_addr,
+                        method,
+                        m.group(1) + "[TOKEN]" + (m.group(2) or ""),
+                        http_version,
+                        status_code,
+                    )
+        return True
+
+
 def criar_app(pasta_estaticos: Path = PASTA_ESTATICOS) -> FastAPI:
     app = FastAPI(title="MarcaConsulta")
     app.add_exception_handler(ErroDominio, tratar_erro_dominio)
@@ -76,6 +107,12 @@ def criar_app(pasta_estaticos: Path = PASTA_ESTATICOS) -> FastAPI:
         app.include_router(router, prefix="/api")
     if (pasta_estaticos / "index.html").is_file():
         servir_frontend(app, pasta_estaticos)
+
+    # Redige o token da URL nos access-logs do uvicorn para as rotas
+    # públicas de aceite/recusa (token como credencial de posse na URL).
+    # Não enfraquece o log de nenhuma outra rota.
+    logging.getLogger("uvicorn.access").addFilter(_TokenPathRedactFilter())
+
     return app
 
 

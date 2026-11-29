@@ -33,6 +33,8 @@ REVISAO_REPASSES = "c4d5e6f7a8b9"
 REVISAO_SALAS = "e7f5b1d2c3a4"
 REVISAO_PAINEL = "f3a9c2b1d4e5"
 REVISAO_ANAMNESE = "a2b7c4d9e1f5"
+REVISAO_TERMOS_CONSENTIMENTO = "c3d4e5f6a7b8"
+REVISAO_TERMOS_CONSENTIMENTO_ANTERIOR = "b8d2e6f0a1c3"
 
 @pytest.fixture(scope="module")
 def url_migracao():
@@ -381,3 +383,24 @@ def test_migracao_de_documentos_cria_tabela_com_checks_e_reverte(url_migracao):
     _alembic(url_migracao, "downgrade", REVISAO_ANAMNESE)
     with _conectar(url_migracao).connect() as conn:
         assert not _tabela_existe(conn, "documentos")
+
+
+def test_migracao_de_termos_consentimento_cria_tabelas_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        for tabela in ("termos_consentimento", "versoes_termos_consentimento", "solicitacoes_aceite"):
+            assert _tabela_existe(conn, tabela)
+        # colunas e FK cíclica
+        colunas_termos = _colunas_de(conn, "termos_consentimento")
+        assert "versao_atual_id" in colunas_termos
+        # índice parcial de pendente duplicado
+        indice = _definicao_indice(conn, "uq_solicitacao_pendente_por_paciente_versao")
+        assert "UNIQUE" in indice and "pendente" in indice
+        # check de status
+        definicao_status = _definicao_check(conn, "solicitacoes_aceite", "ck_solicitacoes_status")
+        for status in ("pendente", "aceito", "recusado", "expirado"):
+            assert status in definicao_status
+    _alembic(url_migracao, "downgrade", REVISAO_TERMOS_CONSENTIMENTO_ANTERIOR)
+    with _conectar(url_migracao).connect() as conn:
+        for tabela in ("termos_consentimento", "versoes_termos_consentimento", "solicitacoes_aceite"):
+            assert not _tabela_existe(conn, tabela)
