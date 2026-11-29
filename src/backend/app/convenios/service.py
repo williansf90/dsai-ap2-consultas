@@ -24,6 +24,7 @@ from app.convenios.schemas import CarteirinhaEdicao, CarteirinhaIn, ConvenioEdic
 from app.core.erros import Conflito, NaoEncontrado, Proibido, RegraViolada
 from app.core.tempo import FUSO_LOCAL, agora_utc
 from app.core.texto import normalizar
+from app.repasses.service import gerar_repasse_se_pago
 
 ANS_RE = re.compile(r"^\d{6}$")
 FORMAS_PAGAMENTO = ("cartao", "pix", "dinheiro")
@@ -323,6 +324,7 @@ def confirmar_pagamento(db: Session, usuario: Usuario, pagamento_id: int) -> Pag
         raise RegraViolada("Apenas pagamentos pendentes podem ser confirmados.")
     pagamento.status = "pago"
     pagamento.pago_em = agora_utc()
+    gerar_repasse_se_pago(db, pagamento.consulta)  # consulta já realizada: repasse agora
     registrar_auditoria(
         db, acao="pagamento.confirmar", entidade="pagamento", entidade_id=pagamento.id,
         unidade_id=pagamento.consulta.unidade_id, usuario=usuario,

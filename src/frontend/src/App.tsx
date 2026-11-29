@@ -27,6 +27,8 @@ import PaginaProfissional from "@/features/clinicas/PaginaProfissional";
 import AdminConvenios from "@/features/convenios/AdminConvenios";
 import CaixaDoDia from "@/features/convenios/CaixaDoDia";
 import MeusConvenios from "@/features/convenios/MeusConvenios";
+import RepassesAdmin from "@/features/repasses/RepassesAdmin";
+import MeusRepasses from "@/features/repasses/MeusRepasses";
 import CentralNotificacoes from "@/features/notificacoes/CentralNotificacoes";
 import { AuthProvider } from "@/shared/auth";
 import Layout from "@/shared/Layout";
@@ -57,6 +59,7 @@ export default function App() {
             <Route path="/profissional/agenda" element={<AgendaProfissional />} />
             <Route path="/profissional/disponibilidade" element={<Disponibilidade />} />
             <Route path="/profissional/avaliacoes" element={<MinhasAvaliacoes />} />
+            <Route path="/meus-repasses" element={<MeusRepasses />} />
           </Route>
           <Route element={<RotaProtegida perfis={["recepcao", "admin"]} />}>
             <Route path="/recepcao/agendar" element={<AgendarRecepcao />} />
@@ -71,6 +74,7 @@ export default function App() {
             <Route path="/admin/especialidades" element={<AdminEspecialidades />} />
             <Route path="/admin/profissionais" element={<AdminProfissionais />} />
             <Route path="/admin/convenios" element={<AdminConvenios />} />
+            <Route path="/repasses" element={<RepassesAdmin />} />
             <Route path="/admin/feriados" element={<AdminFeriados />} />
             <Route path="/admin/recepcao" element={<VinculosRecepcao />} />
           </Route>

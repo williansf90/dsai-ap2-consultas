@@ -260,6 +260,31 @@ def test_migracao_de_lembretes_cria_tabela_coluna_e_tipo_e_reverte(url_migracao)
         assert "lembrete_consulta" not in _definicao_check_tipo(conn)
 
 
+def test_migracao_de_repasses_cria_tabelas_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        for tabela in ("regras_repasses", "repasses", "ajustes_repasses"):
+            assert _tabela_existe(conn, tabela)
+        for coluna in ("id", "profissional_id", "unidade_id", "tipo", "percentual",
+                       "valor_fixo_centavos", "vigencia_inicio", "vigencia_fim"):
+            assert coluna in _colunas_de(conn, "regras_repasses")
+        for coluna in ("id", "consulta_id", "regra_id", "valor_recebido_centavos", "tipo_aplicado",
+                       "valor_repasse_centavos", "situacao", "liquidado_em", "liquidado_por_id",
+                       "liquidado_valor_centavos", "cancelado_em"):
+            assert coluna in _colunas_de(conn, "repasses")
+        assert "UNIQUE" in _definicao_check(conn, "repasses", "uq_repasses_consulta")
+        definicao = _definicao_check(conn, "repasses", "ck_repasses_situacao")
+        for situacao in ("pendente", "liquidado", "cancelado"):
+            assert situacao in definicao
+        assert "percentual >= 1" in _definicao_check(conn, "regras_repasses", "ck_regras_repasses_percentual")
+        assert "percentual <= 100" in _definicao_check(conn, "regras_repasses", "ck_regras_repasses_percentual")
+        assert "debito_estorno" in _definicao_check(conn, "ajustes_repasses", "ck_ajustes_repasses_tipo")
+    _alembic(url_migracao, "downgrade", REVISAO_LEMBRETES)
+    with _conectar(url_migracao).connect() as conn:
+        for tabela in ("regras_repasses", "repasses", "ajustes_repasses"):
+            assert not _tabela_existe(conn, tabela)
+
+
 def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):
     """O CHECK do modelo (mesma definição da migração) recusa anotação > 5.000."""
     centro = criar_unidade(db)

@@ -14,6 +14,7 @@ from app.clinicas.models import Profissional, Unidade
 from app.core.erros import NaoEncontrado, Proibido, RegraViolada
 from app.core.tempo import FUSO_LOCAL, agora_utc
 from app.notificacoes.service import notificar_consulta_realizada
+from app.repasses.service import gerar_repasse_se_pago
 
 ANTECEDENCIA_CHECK_IN = timedelta(hours=1)
 ANTECEDENCIA_FALTA = timedelta(minutes=30)
@@ -74,6 +75,7 @@ def finalizar(db: Session, consulta_id: int, autor: Usuario, anotacao: str) -> C
     )
     paciente = db.get(Usuario, consulta.paciente_id)
     notificar_consulta_realizada(db, paciente, consulta)  # convite para avaliar
+    gerar_repasse_se_pago(db, consulta)  # repasse do atendimento (pagamento já pago)
     db.commit()
     return consulta
 

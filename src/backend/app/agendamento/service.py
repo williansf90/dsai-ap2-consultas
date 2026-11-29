@@ -22,6 +22,7 @@ from app.notificacoes.service import (
     notificar_consulta_marcada,
     notificar_consulta_remarcada,
 )
+from app.repasses import service as repasses_service
 
 MAX_FUTURAS_MARCADAS = 3
 MAX_REMARCACOES = 2
@@ -328,6 +329,7 @@ def _estornar_pagamento(db: Session, consulta: Consulta, motivo: str) -> None:
             detalhes={"consulta_id": consulta.id, "forma": pagamento.forma,
                       "valor_centavos": pagamento.valor_centavos, "motivo": motivo},
         )
+        repasses_service.tratar_estorno(db, consulta, motivo)  # RE1/RE2 de repasses
 
 
 def _cancelar_sem_commit(
