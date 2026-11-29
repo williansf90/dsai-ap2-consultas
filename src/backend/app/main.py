@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app.agenda.router import publico as agenda_publico
 from app.agenda.router import router as agenda_router
+from app.anamnese.router import router as anamnese_router
 from app.agendamento.router import router as agendamento_router
 from app.atendimento.router import router as atendimento_router
 from app.auditoria.router import router as auditoria_router
@@ -32,6 +33,7 @@ ROUTERS = (
     convenios_router,
     agenda_router,
     agenda_publico,
+    anamnese_router,
     busca_router,
     agendamento_router,
     atendimento_router,

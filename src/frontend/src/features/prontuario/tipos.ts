@@ -14,6 +14,12 @@ export type AtendimentoItem = {
   unidade: { id: number; nome: string };
   tipo_consulta: { id: number; nome: string };
   anotacao_autorizada: boolean;
+  anamnese: {
+    status: string;
+    versao: number;
+    preenchimento: number;
+    revisada: boolean;
+  } | null;
 };
 
 export type AtendimentoDetalhe = AtendimentoItem & { anotacao: string | null };

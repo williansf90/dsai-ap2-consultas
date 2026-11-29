@@ -77,6 +77,13 @@ export default function AgendaProfissional() {
                         {c.sala ? ` · Sala ${c.sala.nome}` : ""}
                       </span>
                       <Link to={`/prontuario/pacientes/${c.paciente.id}`}>Ver prontuário</Link>
+                      {c.anamnese ? (
+                        <Link to={`/profissional/consultas/${c.id}/anamnese`}>
+                          Ver anamnese · {c.anamnese.revisada ? "revisada" : "não revisada"}
+                        </Link>
+                      ) : (
+                        <span className="suave">Anamnese pendente</span>
+                      )}
                     </span>
                     <span className={`status status-${c.status}`}>{ROTULO_STATUS[c.status] ?? c.status}</span>
                     <AcoesAtendimento consulta={c} />

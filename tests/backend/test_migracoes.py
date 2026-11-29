@@ -33,7 +33,6 @@ REVISAO_REPASSES = "c4d5e6f7a8b9"
 REVISAO_SALAS = "e7f5b1d2c3a4"
 REVISAO_PAINEL = "f3a9c2b1d4e5"
 
-
 @pytest.fixture(scope="module")
 def url_migracao():
     """Banco temporário, recriado do zero, separado do banco dos demais testes."""
@@ -339,3 +338,24 @@ def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):
     db.rollback()
     consulta.anotacao = "x" * 5000  # no limite, passa
     db.commit()
+
+
+def test_migracao_de_anamnese_cria_tabela_com_constraints_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "anamneses")
+        colunas = _colunas_de(conn, "anamneses")
+        for coluna in ("id", "consulta_id", "versao", "status", "respostas",
+                       "respondido_por_id", "criado_em", "atualizado_em",
+                       "submetida_em", "revisada_em", "revisada_por_id"):
+            assert coluna in colunas
+        for status in ("rascunho", "submetida"):
+            assert status in _definicao_check(conn, "anamneses", "ck_anamneses_status")
+        assert "versao >= 1" in _definicao_check(conn, "anamneses", "ck_anamneses_versao")
+        assert "jsonb_typeof" in _definicao_check(conn, "anamneses", "ck_anamneses_respostas_obj")
+        assert "UNIQUE" in _definicao_check(conn, "anamneses", "uq_anamneses_consulta_versao")
+        indice = _definicao_indice(conn, "uq_anamneses_consulta_rascunho")
+        assert "UNIQUE" in indice and "'rascunho'" in indice
+    _alembic(url_migracao, "downgrade", REVISAO_PAINEL)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "anamneses")

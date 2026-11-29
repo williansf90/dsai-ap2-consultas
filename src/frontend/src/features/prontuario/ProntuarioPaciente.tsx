@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { ROTULO_STATUS } from "@/features/agendamento/tipos";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
@@ -137,6 +137,14 @@ export default function ProntuarioPaciente() {
                     {item.profissional.registro} · {item.especialidade.nome} · {item.unidade.nome} ·{" "}
                     {item.tipo_consulta.nome}
                   </p>
+                  {item.anamnese && (
+                    <p className="suave">
+                      <Link to={`/profissional/consultas/${item.consulta_id}/anamnese`}>
+                        Ver anamnese
+                      </Link>
+                      {item.anamnese.revisada ? " · revisada" : " · não revisada"}
+                    </p>
+                  )}
                   {realizada && (
                     <p className="acoes">
                       <button className="secundario" onClick={() => setAbertaId(aberta ? null : item.consulta_id)}>

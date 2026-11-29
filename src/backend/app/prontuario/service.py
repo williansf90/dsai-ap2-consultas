@@ -39,7 +39,13 @@ def _janela(data_inicio: date | None, data_fim: date | None) -> tuple[datetime |
 
 
 def _para_item(db: Session, consulta: Consulta, autor: Usuario, eu: Profissional | None) -> dict:
-    """Item do histórico sem conteúdo clínico: apenas a autorização para ver a anotação."""
+    """Item do histórico sem conteúdo clínico: apenas a autorização para ver a anotação.
+
+    O indicador da anamnese (SPEC/2026-11-29-anamnese-pre-consulta.md) aparece somente
+    para consultas do próprio profissional, com versão submetida; nunca para colegas.
+    """
+    from app.anamnese import service as anamnese
+
     return {
         "consulta_id": consulta.id,
         "inicio": consulta.inicio,
@@ -57,6 +63,7 @@ def _para_item(db: Session, consulta: Consulta, autor: Usuario, eu: Profissional
         "unidade": {"id": consulta.unidade.id, "nome": consulta.unidade.nome},
         "tipo_consulta": {"id": consulta.tipo_consulta.id, "nome": consulta.tipo_consulta.nome},
         "anotacao_autorizada": anotacao_autorizada(db, consulta, autor, eu=eu),
+        "anamnese": anamnese.indicador(db, consulta, autor),
     }
 
 

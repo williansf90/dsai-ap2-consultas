@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from app.anamnese.schemas import AnamneseIndicador
+
 
 class PacienteIdentificacao(BaseModel):
     """Identificação básica do paciente, limitada ao necessário (SPEC RN10)."""
@@ -32,6 +34,7 @@ class AtendimentoItem(BaseModel):
     unidade: Ref
     tipo_consulta: Ref
     anotacao_autorizada: bool
+    anamnese: AnamneseIndicador | None = None
 
 
 class AtendimentoDetalhe(AtendimentoItem):

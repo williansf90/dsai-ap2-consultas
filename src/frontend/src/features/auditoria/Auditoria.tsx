@@ -27,6 +27,11 @@ const ROTULOS_ACAO: Record<string, string> = {
   "consulta.finalizar": "Finalização de atendimento",
   "consulta.faltou": "Registro de falta",
   "prontuario.consultar": "Consulta ao prontuário",
+  "anamnese.criar": "Criação de anamnese",
+  "anamnese.submeter": "Submissão de anamnese",
+  "anamnese.corrigir": "Correção de anamnese (nova versão)",
+  "anamnese.revisar": "Revisão de anamnese",
+  "anamnese.consultar": "Acesso profissional à anamnese",
 };
 
 const ROTULOS_ENTIDADE: Record<string, string> = {
@@ -34,6 +39,8 @@ const ROTULOS_ENTIDADE: Record<string, string> = {
   plano: "Plano",
   pagamento: "Pagamento",
   consulta: "Consulta",
+  paciente: "Paciente",
+  anamnese: "Anamnese",
 };
 
 /** Detalhes objetivos do registro, como "chave: valor". */

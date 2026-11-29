@@ -4,7 +4,7 @@ from uuid import UUID, uuid5
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.agenda.service import carregar_dados_agenda, gerar_horarios, tipo_do_profissional
 from app.agendamento.models import STATUS_ATIVOS, Consulta, HistoricoStatus
@@ -476,6 +476,11 @@ def com_permissoes(consulta: Consulta, usuario: Usuario, avaliada: bool = False)
         if consulta.senha is not None and consulta.paciente_id == usuario.id
         else None
     )
+    # indicador da anamnese (SPEC/2026-11-29-anamnese-pre-consulta.md): metadados somente
+    # para o paciente da consulta e o profissional responsável; recepção/admin, sempre nulo
+    from app.anamnese import service as anamnese
+
+    dados["anamnese"] = anamnese.indicador(object_session(consulta), consulta, usuario)
     return {**dados, "pode_cancelar": pode_cancelar(consulta, usuario),
             "pode_remarcar": pode_remarcar(consulta, usuario), "avaliada": avaliada}
 

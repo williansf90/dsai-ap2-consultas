@@ -1,5 +1,6 @@
 """Importa os modelos de todos os módulos para o Alembic e para os testes."""
 from app.agenda import models as agenda_models  # noqa: F401
+from app.anamnese import models as anamnese_models  # noqa: F401
 from app.agendamento import models as agendamento_models  # noqa: F401
 from app.atendimento import models as atendimento_models  # noqa: F401
 from app.auditoria import models as auditoria_models  # noqa: F401

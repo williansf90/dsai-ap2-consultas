@@ -5,7 +5,6 @@ export type Pagamento = {
   valor_centavos: number;
   codigo_pix: string | null;
 };
-
 export type CarteirinhaResumo = {
   id: number;
   convenio: { id: number; nome: string; codigo_ans: string; ativo: boolean };
@@ -34,6 +33,12 @@ export type Consulta = {
   pode_cancelar: boolean;
   pode_remarcar: boolean;
   avaliada: boolean;
+  anamnese: {
+    status: string;
+    versao: number;
+    preenchimento: number;
+    revisada: boolean;
+  } | null;
 };
 
 export const ROTULO_STATUS: Record<string, string> = {

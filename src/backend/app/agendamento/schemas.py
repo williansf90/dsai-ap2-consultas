@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.convenios.schemas import CarteirinhaOut, PagamentoOut
 from app.salas.schemas import SalaRef
+from app.anamnese.schemas import AnamneseIndicador
 
 
 class MarcarIn(BaseModel):
@@ -60,6 +61,7 @@ class ConsultaOut(BaseModel):
     pode_cancelar: bool = False
     pode_remarcar: bool = False
     avaliada: bool = False
+    anamnese: AnamneseIndicador | None = None
 
 
 class MinhasConsultas(BaseModel):

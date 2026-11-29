@@ -175,6 +175,24 @@ export default function MinhasConsultas() {
                     Confirmar presença
                   </button>
                 )}
+                {c.status === "marcada" || c.status === "confirmada" ? (
+                  c.anamnese ? (
+                    <Link className="botao" to={`/minhas-consultas/${c.id}/anamnese`}>
+                      {c.anamnese.status === "rascunho" ? "Continuar anamnese" : "Ver anamnese"}
+                    </Link>
+                  ) : (
+                    <Link className="botao" to={`/minhas-consultas/${c.id}/anamnese`}>
+                      Preencher anamnese
+                    </Link>
+                  )
+                ) : (
+                  c.anamnese && (
+                    <Link className="botao-secundario" to={`/minhas-consultas/${c.id}/anamnese`}>
+                      Ver anamnese
+                    </Link>
+                  )
+                )}
+                {c.anamnese?.revisada && <span className="suave">Anamnese revisada pela equipe</span>}
                 {c.status === "realizada" && (
                   <button className="secundario" disabled={comprovante.isPending} onClick={() => comprovante.mutate(c.id)}>
                     Comprovante (PDF)

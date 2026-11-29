@@ -36,6 +36,8 @@ import CentralNotificacoes from "@/features/notificacoes/CentralNotificacoes";
 import { AuthProvider } from "@/shared/auth";
 import Layout from "@/shared/Layout";
 import RotaProtegida from "@/shared/RotaProtegida";
+import AnamneseForm from "@/features/anamnese/AnamneseForm";
+import AnamneseProfissional from "@/features/anamnese/AnamneseProfissional";
 
 export default function App() {
   return (
@@ -52,6 +54,7 @@ export default function App() {
           <Route element={<RotaProtegida perfis={["paciente"]} />}>
             <Route path="/minhas-consultas" element={<MinhasConsultas />} />
             <Route path="/minhas-consultas/:id/remarcar" element={<Remarcar />} />
+            <Route path="/minhas-consultas/:id/anamnese" element={<AnamneseForm />} />
             <Route path="/notificacoes" element={<CentralNotificacoes />} />
             <Route path="/meus-convenios" element={<MeusConvenios />} />
             <Route path="/espera/inscricoes" element={<MinhasInscricoes />} />
@@ -64,6 +67,7 @@ export default function App() {
             <Route path="/profissional/avaliacoes" element={<MinhasAvaliacoes />} />
             <Route path="/meus-repasses" element={<MeusRepasses />} />
             <Route path="/prontuario/pacientes/:pacienteId" element={<ProntuarioPaciente />} />
+            <Route path="/profissional/consultas/:consultaId/anamnese" element={<AnamneseProfissional />} />
           </Route>
           <Route element={<RotaProtegida perfis={["recepcao", "admin"]} />}>
             <Route path="/recepcao/agendar" element={<AgendarRecepcao />} />
