@@ -32,6 +32,7 @@ REVISAO_LEMBRETES = "b5c3a1d9e7f4"
 REVISAO_REPASSES = "c4d5e6f7a8b9"
 REVISAO_SALAS = "e7f5b1d2c3a4"
 REVISAO_PAINEL = "f3a9c2b1d4e5"
+REVISAO_ANAMNESE = "a2b7c4d9e1f5"
 
 @pytest.fixture(scope="module")
 def url_migracao():
@@ -359,3 +360,24 @@ def test_migracao_de_anamnese_cria_tabela_com_constraints_e_reverte(url_migracao
     _alembic(url_migracao, "downgrade", REVISAO_PAINEL)
     with _conectar(url_migracao).connect() as conn:
         assert not _tabela_existe(conn, "anamneses")
+
+
+def test_migracao_de_documentos_cria_tabela_com_checks_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "documentos")
+        colunas = _colunas_de(conn, "documentos")
+        for coluna in ("id", "paciente_id", "consulta_id", "titulo", "categoria", "nome_arquivo",
+                       "mime", "tamanho", "conteudo", "enviado_por_id", "criado_em"):
+            assert coluna in colunas
+        definicao_categoria = _definicao_check(conn, "documentos", "ck_documentos_categoria")
+        for categoria in ("exames", "laudos", "encaminhamentos", "receitas_externas", "outros"):
+            assert categoria in definicao_categoria
+        definicao_mime = _definicao_check(conn, "documentos", "ck_documentos_mime")
+        for mime in ("application/pdf", "image/jpeg", "image/png"):
+            assert mime in definicao_mime
+        assert "10485760" in _definicao_check(conn, "documentos", "ck_documentos_tamanho")
+        assert "char_length" in _definicao_check(conn, "documentos", "ck_documentos_titulo")
+    _alembic(url_migracao, "downgrade", REVISAO_ANAMNESE)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "documentos")

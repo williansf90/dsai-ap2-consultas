@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ROTULO_STATUS } from "@/features/agendamento/tipos";
+import DocumentosProntuario from "@/features/documentos/DocumentosProntuario";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
 import EstadoVazio from "@/shared/ui/EstadoVazio";
@@ -87,6 +88,8 @@ export default function ProntuarioPaciente() {
           {data.paciente.cpf && <span className="suave"> · CPF {data.paciente.cpf}</span>}
         </p>
       )}
+
+      <DocumentosProntuario pacienteId={pacienteId} />
 
       <div className="relatorio-filtros">
         <label className="campo">

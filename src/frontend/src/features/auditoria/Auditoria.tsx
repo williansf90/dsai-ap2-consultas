@@ -32,6 +32,9 @@ const ROTULOS_ACAO: Record<string, string> = {
   "anamnese.corrigir": "Correção de anamnese (nova versão)",
   "anamnese.revisar": "Revisão de anamnese",
   "anamnese.consultar": "Acesso profissional à anamnese",
+  "documento.enviar": "Envio de documento pelo paciente",
+  "documento.consultar": "Consulta aos documentos do paciente",
+  "documento.baixar": "Download de documento",
 };
 
 const ROTULOS_ENTIDADE: Record<string, string> = {
@@ -41,6 +44,7 @@ const ROTULOS_ENTIDADE: Record<string, string> = {
   consulta: "Consulta",
   paciente: "Paciente",
   anamnese: "Anamnese",
+  documento: "Documento",
 };
 
 /** Detalhes objetivos do registro, como "chave: valor". */

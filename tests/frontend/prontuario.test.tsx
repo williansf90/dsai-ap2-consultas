@@ -61,6 +61,10 @@ function rotasProntuario(pag: ProntuarioPagina = pagina) {
         ? { corpo: detalheAutorizado }
         : undefined,
     (url: string) => (url.includes("/prontuario/pacientes/3") ? { corpo: pag } : undefined),
+    (url: string) =>
+      url.includes("/documentos/paciente/3")
+        ? { corpo: { paciente: { id: 3, nome: "Maria Paciente" }, itens: [], total: 0, pagina: 1, paginas: 1 } }
+        : undefined,
   ];
 }
 
@@ -132,10 +136,15 @@ test("estado vazio quando não há atendimentos", async () => {
 });
 
 test("acesso negado e erro mostram mensagem", async () => {
-  mockFetch((url: string) =>
-    url.includes("/prontuario/pacientes/3")
-      ? { status: 403, corpo: { detail: "Seu perfil não tem permissão para esta ação." } }
-      : undefined,
+  mockFetch(
+    (url: string) =>
+      url.includes("/prontuario/pacientes/3")
+        ? { status: 403, corpo: { detail: "Seu perfil não tem permissão para esta ação." } }
+        : undefined,
+    (url: string) =>
+      url.includes("/documentos/paciente/3")
+        ? { corpo: { paciente: { id: 3, nome: "Maria Paciente" }, itens: [], total: 0, pagina: 1, paginas: 1 } }
+        : undefined,
   );
   renderizarProntuario();
   const alerta = await screen.findByRole("alert");

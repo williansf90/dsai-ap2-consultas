@@ -38,6 +38,7 @@ import Layout from "@/shared/Layout";
 import RotaProtegida from "@/shared/RotaProtegida";
 import AnamneseForm from "@/features/anamnese/AnamneseForm";
 import AnamneseProfissional from "@/features/anamnese/AnamneseProfissional";
+import DocumentosPaciente from "@/features/documentos/DocumentosPaciente";
 
 export default function App() {
   return (
@@ -55,6 +56,7 @@ export default function App() {
             <Route path="/minhas-consultas" element={<MinhasConsultas />} />
             <Route path="/minhas-consultas/:id/remarcar" element={<Remarcar />} />
             <Route path="/minhas-consultas/:id/anamnese" element={<AnamneseForm />} />
+            <Route path="/documentos" element={<DocumentosPaciente />} />
             <Route path="/notificacoes" element={<CentralNotificacoes />} />
             <Route path="/meus-convenios" element={<MeusConvenios />} />
             <Route path="/espera/inscricoes" element={<MinhasInscricoes />} />

@@ -58,7 +58,10 @@ async function renovar(): Promise<boolean> {
 export async function api<T>(caminho: string, opcoes: RequestInit = {}, tentarRenovar = true): Promise<T> {
   const tokens = lerTokens();
   const headers = new Headers(opcoes.headers);
-  if (opcoes.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  // multipart (FormData) não recebe Content-Type: o navegador monta o boundary sozinho
+  if (opcoes.body && !(opcoes.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
   if (tokens) headers.set("Authorization", `Bearer ${tokens.access_token}`);
   const r = await fetch(`/api${caminho}`, { ...opcoes, headers });
   if (r.status === 401 && tokens && tentarRenovar && (await renovar())) {
@@ -77,8 +80,9 @@ function headersAutorizados(): Headers {
 }
 
 /**
- * Baixa um arquivo (resposta não-JSON) reutilizando o fluxo de autenticação do `api()`:
- * em 401, renova o token e repete a requisição uma única vez.
+ * Baixa um arquivo (resposta não-JSON, binária ou de texto) reutilizando o fluxo de
+ * autenticação do `api()`: em 401, renova o token e repete a requisição uma única vez.
+ * O corpo é lido como Blob para preservar binários; `texto` é oferecido por conveniência.
  */
 export async function apiDownload(caminho: string): Promise<{ blob: Blob; texto: string; nomeArquivo: string }> {
   let r = await fetch(`/api${caminho}`, { headers: headersAutorizados() });
@@ -89,14 +93,25 @@ export async function apiDownload(caminho: string): Promise<{ blob: Blob; texto:
     const corpo = await r.json().catch(() => null);
     throw new ErroApi(r.status, mensagemDeErro(r.status, corpo), (corpo ?? {}) as Record<string, unknown>);
   }
-  const texto = await r.text();
+  // bytes crus preservam binários (PDF/PNG/JPEG); o texto é derivado por conveniência
+  const conteudo = await r.arrayBuffer();
+  const blob = new Blob([conteudo], { type: r.headers.get("Content-Type") ?? "application/octet-stream" });
+  const texto = new TextDecoder().decode(conteudo);
   const disposicao = r.headers.get("Content-Disposition") ?? "";
-  const casado = /filename="?([^";]+)"?/.exec(disposicao);
-  return {
-    blob: new Blob([texto], { type: r.headers.get("Content-Type") ?? "application/octet-stream" }),
-    texto,
-    nomeArquivo: casado?.[1] ?? "arquivo",
-  };
+  // nome em UTF-8 (RFC 5987) tem preferência sobre o fallback ASCII
+  const utf8 = /filename\*=UTF-8''([^;]+)/.exec(disposicao);
+  let nomeArquivo: string | undefined;
+  if (utf8) {
+    try {
+      nomeArquivo = decodeURIComponent(utf8[1]);
+    } catch {
+      nomeArquivo = utf8[1];
+    }
+  }
+  if (!nomeArquivo) {
+    nomeArquivo = /filename="?([^";]+)"?/.exec(disposicao)?.[1];
+  }
+  return { blob, texto, nomeArquivo: nomeArquivo ?? "arquivo" };
 }
 
 /** Dispara o download de um Blob no navegador. */

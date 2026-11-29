@@ -6,6 +6,7 @@ import { useAuth, type Perfil } from "./auth";
 const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
   paciente: [
     { para: "/minhas-consultas", rotulo: "Minhas consultas" },
+    { para: "/documentos", rotulo: "Meus documentos" },
     { para: "/meus-convenios", rotulo: "Meus convênios" },
     { para: "/espera/inscricoes", rotulo: "Lista de espera" },
     { para: "/espera/ofertas", rotulo: "Minhas oportunidades" },
