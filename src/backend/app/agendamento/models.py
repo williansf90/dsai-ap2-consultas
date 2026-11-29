@@ -7,6 +7,7 @@ from app.auth.models import Usuario
 from app.clinicas.models import Profissional, TipoConsulta, Unidade
 from app.convenios.models import Carteirinha, Pagamento
 from app.core.db import Base
+from app.salas.models import Sala
 
 STATUS = (
     "marcada",
@@ -37,6 +38,15 @@ class Consulta(Base):
             unique=True,
             postgresql_where=text(f"status IN {STATUS_ATIVOS}"),
         ),
+        # rede de segurança no banco: mesma sala, mesmo início, só uma consulta ativa
+        # (SPEC/2026-11-28-gestao-de-salas-e-recursos.md)
+        Index(
+            "uq_consultas_sala_inicio_ativa",
+            "sala_id",
+            "inicio",
+            unique=True,
+            postgresql_where=text(f"sala_id IS NOT NULL AND status IN {STATUS_ATIVOS}"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -44,6 +54,9 @@ class Consulta(Base):
     profissional_id: Mapped[int] = mapped_column(ForeignKey("profissionais.id"), index=True)
     unidade_id: Mapped[int] = mapped_column(ForeignKey("unidades.id"), index=True)
     tipo_consulta_id: Mapped[int] = mapped_column(ForeignKey("tipos_consulta.id"))
+    # sala alocada (SPEC/2026-11-28-gestao-de-salas-e-recursos.md); nula quando a unidade
+    # não tem salas cadastradas e preservada em consultas realizadas/canceladas (histórico)
+    sala_id: Mapped[int | None] = mapped_column(ForeignKey("salas.id", ondelete="SET NULL"), index=True)
     inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     fim: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20), default="marcada")
@@ -66,6 +79,7 @@ class Consulta(Base):
     profissional: Mapped[Profissional] = relationship(lazy="joined")
     unidade: Mapped[Unidade] = relationship(lazy="joined")
     tipo_consulta: Mapped[TipoConsulta] = relationship(lazy="joined")
+    sala: Mapped[Sala | None] = relationship(lazy="joined")
     pagamento: Mapped[Pagamento | None] = relationship(back_populates="consulta", lazy="joined")
     carteirinha: Mapped[Carteirinha | None] = relationship(lazy="joined")
 

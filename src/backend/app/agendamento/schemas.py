@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 from app.convenios.schemas import CarteirinhaOut, PagamentoOut
+from app.salas.schemas import SalaRef
 
 
 class MarcarIn(BaseModel):
@@ -51,6 +52,7 @@ class ConsultaOut(BaseModel):
     profissional: Ref
     unidade: UnidadeRef
     tipo_consulta: TipoRef
+    sala: SalaRef | None = None
     pagamento: PagamentoOut | None = None
     confirmacao_em: datetime | None = None
     carteirinha: CarteirinhaOut | None = None

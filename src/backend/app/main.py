@@ -21,6 +21,7 @@ from app.notificacoes.router import router as notificacoes_router
 from app.painel_profissional.router import router as painel_profissional_router
 from app.relatorios.router import router as relatorios_router
 from app.repasses.router import router as repasses_router
+from app.salas.router import router as salas_router
 
 ROUTERS = (
     health_router,
@@ -40,6 +41,7 @@ ROUTERS = (
     relatorios_router,
     painel_profissional_router,
     repasses_router,
+    salas_router,
 )
 # build do frontend copiado pelo Dockerfile
 PASTA_ESTATICOS = Path(__file__).parent / "static"

@@ -114,6 +114,7 @@ export default function ConfirmarAgendamento() {
         <h1 className="sucesso">Consulta marcada!</h1>
         <p>
           {marcar.data.profissional.nome} — {formatarDataHora(marcar.data.inicio)} na {marcar.data.unidade.nome}.
+          {marcar.data.sala ? ` Sala: ${marcar.data.sala.nome} (${marcar.data.sala.codigo}).` : ""}
         </p>
         <Link className="botao" to="/minhas-consultas">
           Ver minhas consultas

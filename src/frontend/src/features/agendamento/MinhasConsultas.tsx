@@ -34,7 +34,8 @@ export function CartaoConsulta({ consulta, acoes }: { consulta: Consulta; acoes?
           <strong>{consulta.profissional.nome}</strong> · {consulta.tipo_consulta.nome}
         </p>
         <p className="suave">
-          {consulta.unidade.nome} — {consulta.unidade.endereco} ·{" "}
+          {consulta.unidade.nome} — {consulta.unidade.endereco}
+          {consulta.sala ? ` · Sala ${consulta.sala.nome}` : ""} ·{" "}
           {consulta.forma_pagamento === "convenio" && consulta.carteirinha
             ? `Convênio ${consulta.carteirinha.convenio.nome} (${consulta.carteirinha.plano.nome})`
             : formatarPreco(consulta.preco_centavos)}

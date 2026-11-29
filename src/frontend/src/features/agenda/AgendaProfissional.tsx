@@ -73,6 +73,7 @@ export default function AgendaProfissional() {
                       <span className="agenda-paciente">{c.paciente.nome}</span>
                       <span className="suave">
                         {c.tipo_consulta.nome} · {c.unidade.nome}
+                        {c.sala ? ` · Sala ${c.sala.nome}` : ""}
                       </span>
                     </span>
                     <span className={`status status-${c.status}`}>{ROTULO_STATUS[c.status] ?? c.status}</span>

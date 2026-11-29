@@ -11,6 +11,7 @@ from app.clinicas import models as clinicas_models  # noqa: F401
 from app.convenios import models as convenios_models  # noqa: F401
 from app.notificacoes import models as notificacoes_models  # noqa: F401
 from app.repasses import models as repasses_models  # noqa: F401
+from app.salas import models as salas_models  # noqa: F401
 from app.core.db import Base
 
 __all__ = ["Base"]

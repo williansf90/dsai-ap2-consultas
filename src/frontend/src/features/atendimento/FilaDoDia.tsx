@@ -78,6 +78,7 @@ export default function FilaDoDia() {
             </p>
             <p className="suave">
               {item.profissional.nome} · {item.tipo_consulta.nome}
+              {item.sala ? ` · Sala ${item.sala.nome}` : ""}
             </p>
             {item.chegada_em && <p className="suave">Chegada: {formatarHora(item.chegada_em)}</p>}
             <p className="acoes">

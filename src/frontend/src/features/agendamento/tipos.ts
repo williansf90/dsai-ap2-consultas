@@ -27,6 +27,7 @@ export type Consulta = {
   profissional: { id: number; nome: string };
   unidade: { id: number; nome: string; endereco: string };
   tipo_consulta: { id: number; nome: string; duracao_min: number };
+  sala: { id: number; nome: string; codigo: string; tipo: string } | null;
   pagamento: Pagamento | null;
   carteirinha: CarteirinhaResumo | null;
   confirmacao_em: string | null;

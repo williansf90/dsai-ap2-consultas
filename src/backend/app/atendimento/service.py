@@ -103,6 +103,9 @@ def marcar_faltou(db: Session, consulta_id: int, autor: Usuario) -> Consulta:
     if agora_utc() < consulta.inicio + ANTECEDENCIA_FALTA:
         raise RegraViolada("Só é possível marcar falta 30 minutos após o horário da consulta.")
     mudar_status(db, consulta, "faltou", autor)
+    from app.salas import service as salas
+
+    salas.liberar(db, consulta=consulta, usuario=autor, motivo="falta")  # RN4.4
     registrar_auditoria(
         db, acao="consulta.faltou", entidade="consulta", entidade_id=consulta.id,
         unidade_id=consulta.unidade_id, usuario=autor,

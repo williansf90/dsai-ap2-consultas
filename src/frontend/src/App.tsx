@@ -29,6 +29,7 @@ import CaixaDoDia from "@/features/convenios/CaixaDoDia";
 import MeusConvenios from "@/features/convenios/MeusConvenios";
 import RepassesAdmin from "@/features/repasses/RepassesAdmin";
 import MeusRepasses from "@/features/repasses/MeusRepasses";
+import Salas from "@/features/salas/Salas";
 import CentralNotificacoes from "@/features/notificacoes/CentralNotificacoes";
 import { AuthProvider } from "@/shared/auth";
 import Layout from "@/shared/Layout";
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="/recepcao/fila" element={<FilaDoDia />} />
             <Route path="/caixa" element={<CaixaDoDia />} />
             <Route path="/recepcao/espera" element={<PainelEspera />} />
+            <Route path="/recepcao/salas" element={<Salas gerencia={false} />} />
             <Route path="/relatorios" element={<Relatorios />} />
             <Route path="/auditoria" element={<Auditoria />} />
           </Route>
@@ -75,6 +77,7 @@ export default function App() {
             <Route path="/admin/profissionais" element={<AdminProfissionais />} />
             <Route path="/admin/convenios" element={<AdminConvenios />} />
             <Route path="/repasses" element={<RepassesAdmin />} />
+            <Route path="/admin/salas" element={<Salas gerencia />} />
             <Route path="/admin/feriados" element={<AdminFeriados />} />
             <Route path="/admin/recepcao" element={<VinculosRecepcao />} />
           </Route>

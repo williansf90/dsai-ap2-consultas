@@ -35,6 +35,7 @@ EQUIPE = ("recepcao", "admin")
 
 # constraints violadas em corridas conhecidas; as de oferta são tratadas em espera/service.py
 CONSTRAINT_CONSULTA_ATIVA = "uq_consultas_profissional_inicio_ativa"
+CONSTRAINT_SALA_INICIO = "uq_consultas_sala_inicio_ativa"
 CONSTRAINT_OFERTA_PENDENTE_INICIO = "uq_ofertas_pendentes_inicio"
 CONSTRAINT_OFERTA_INSCRICAO_VAGA = "uq_ofertas_inscricao_vaga"
 
@@ -235,15 +236,24 @@ def _criar(db: Session, autor: Usuario, paciente: Usuario, dados: MarcarIn, rema
         dados_pagamento = _dados_pagamento(dados.detalhe_pagamento, dados.cartao_final, reaprovar_cartao)
     else:
         raise RegraViolada("Forma de pagamento inválida. Use particular ou convenio.")
+    # salas: seleção e reserva na mesma transação, sob o lock da unidade (RN3.2 da spec
+    # de salas); o lock vem ANTES do INSERT da consulta (ver alocar). None preserva o
+    # fluxo atual quando a unidade não tem salas cadastradas.
+    from app.salas import service as salas
+
+    sala_id = salas.alocar(db, unidade_id=dados.unidade_id, inicio=inicio, fim=fim)
     consulta = Consulta(
         paciente_id=paciente.id, profissional_id=profissional.id, unidade_id=dados.unidade_id,
         tipo_consulta_id=tipo.id, inicio=inicio, fim=fim, status="marcada",
         forma_pagamento=dados.forma_pagamento, preco_centavos=preco,
         carteirinha_id=carteirinha.id if carteirinha is not None else None,
         remarcacoes=remarcacoes, consulta_origem_id=origem_id, criado_por_id=autor.id,
+        sala_id=sala_id,
     )
     db.add(consulta)
     db.flush()
+    if sala_id is not None:
+        salas.registrar_alocacao(db, consulta=consulta, usuario=autor)
     if dados_pagamento is not None:
         db.add(Pagamento(
             consulta_id=consulta.id, forma=dados_pagamento["forma"], status=dados_pagamento["status"],
@@ -275,12 +285,17 @@ def _paciente_alvo(db: Session, autor: Usuario, paciente_id: int | None) -> Usua
 def _commit(db: Session) -> None:
     try:
         db.commit()
-    except IntegrityError as exc:  # rede de segurança: índice único parcial
+    except IntegrityError as exc:  # rede de segurança: índices únicos parciais
         db.rollback()
-        # apenas o conflito esperado de agendamento vira 409; duplicidades de oferta são
-        # tratadas em savepoint (espera/service.py) e erros inesperados não são mascarados
+        # apenas os conflitos esperados de agendamento/sala viram 409; duplicidades de
+        # oferta são tratadas em savepoint (espera/service.py) e erros inesperados não
+        # são mascarados
         if _nome_constraint(exc) == CONSTRAINT_CONSULTA_ATIVA:
             raise Conflito(MSG_INDISPONIVEL) from exc
+        if _nome_constraint(exc) == CONSTRAINT_SALA_INICIO:
+            from app.salas import service as salas
+
+            raise Conflito(salas.MSG_SEM_SALA) from exc
         raise
 
 
@@ -347,6 +362,10 @@ def _cancelar_sem_commit(
             raise RegraViolada("Faltam menos de 24 horas: só a recepção pode cancelar ou remarcar.")
         mudar_status(db, consulta, "cancelada_paciente", autor)
     _estornar_pagamento(db, consulta, motivo_estorno)
+    # salas: libera a sala na mesma transação (RN4.1); sala_id permanece como histórico
+    from app.salas import service as salas
+
+    salas.liberar(db, consulta=consulta, usuario=autor, motivo=motivo_estorno)
     if auditar_cancelamento:
         registrar_auditoria(
             db, acao="consulta.cancelar", entidade="consulta", entidade_id=consulta.id,
@@ -448,7 +467,7 @@ def com_permissoes(consulta: Consulta, usuario: Usuario, avaliada: bool = False)
     dados = {c: getattr(consulta, c) for c in (
         "id", "inicio", "fim", "status", "forma_pagamento", "preco_centavos", "remarcacoes",
         "paciente", "profissional", "unidade", "tipo_consulta", "pagamento", "carteirinha",
-        "confirmacao_em",
+        "confirmacao_em", "sala",
     )}
     return {**dados, "pode_cancelar": pode_cancelar(consulta, usuario),
             "pode_remarcar": pode_remarcar(consulta, usuario), "avaliada": avaliada}

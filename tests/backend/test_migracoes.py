@@ -29,6 +29,8 @@ REVISAO_ESPERA = "a9c8b7d6e5f4"
 REVISAO_CONVENIOS = "a1b2c3d4e5f6"
 REVISAO_AUDITORIA = "3a5b7c9d1e2f"
 REVISAO_LEMBRETES = "b5c3a1d9e7f4"
+REVISAO_REPASSES = "c4d5e6f7a8b9"
+REVISAO_SALAS = "e7f5b1d2c3a4"
 
 
 @pytest.fixture(scope="module")
@@ -283,6 +285,24 @@ def test_migracao_de_repasses_cria_tabelas_e_reverte(url_migracao):
     with _conectar(url_migracao).connect() as conn:
         for tabela in ("regras_repasses", "repasses", "ajustes_repasses"):
             assert not _tabela_existe(conn, tabela)
+
+
+def test_migracao_de_salas_cria_tabela_coluna_e_indice_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "salas")
+        colunas = _colunas_de(conn, "salas")
+        for coluna in ("id", "unidade_id", "nome", "codigo", "tipo", "ativa", "criado_em"):
+            assert coluna in colunas
+        assert "consultorio" in _definicao_check(conn, "salas", "ck_salas_tipo")
+        assert "UNIQUE" in _definicao_check(conn, "salas", "uq_salas_unidade_codigo")
+        assert "sala_id" in _colunas_de(conn, "consultas")
+        indice = _definicao_indice(conn, "uq_consultas_sala_inicio_ativa")
+        assert "UNIQUE" in indice and "sala_id" in indice
+    _alembic(url_migracao, "downgrade", REVISAO_REPASSES)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "salas")
+        assert "sala_id" not in _colunas_de(conn, "consultas")
 
 
 def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):

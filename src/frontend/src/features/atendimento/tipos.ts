@@ -10,6 +10,7 @@ export type FilaItem = {
   profissional: { id: number; nome: string };
   unidade: { id: number; nome: string; endereco: string };
   tipo_consulta: { id: number; nome: string; duracao_min: number };
+  sala: { id: number; nome: string; codigo: string; tipo: string } | null;
   pode_cancelar: boolean;
   pode_remarcar: boolean;
   chegada_em: string | null;
