@@ -88,30 +88,48 @@
   font-family: var(--mc-fonte);
   color: var(--mc-texto);
   background: var(--mc-fundo);
+  color-scheme: light;
 }
 /* breakpoints (documentação; mobile-first): 640 / 768 / 1024 / 1280 px */
 
-/* modo escuro por tokens (mantém o comportamento atual do sistema) */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --mc-fundo: #0f1720;
-    --mc-superficie: #18212e;
-    --mc-texto: #e6edf3;
-    --mc-suave: #9aa7b4;
-    --mc-borda: #2d3640;
-    --mc-teal-700: #2dd4bf;
-    --mc-teal-500: #5eead4;
-    --mc-teal-50: #0e2a33;
-    --mc-sobre-teal: #0a1c33;
-    --mc-marca: var(--mc-texto);
-    --mc-sucesso: #34d399;
-    --mc-aviso: #fbbf24;
-    --mc-erro: #f87171;
-    --mc-sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --mc-sombra-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.45);
-    --mc-sombra-lg: 0 4px 8px rgba(0, 0, 0, 0.45), 0 16px 32px rgba(0, 0, 0, 0.55);
-    color-scheme: dark;
-  }
+/* modo escuro por tokens, ativado via atributo data-tema="escuro" no
+   elemento raiz (definido pelo gerenciador centralizado de tema). O tema
+   claro é o padrão; a escolha do usuário — e não o sistema — determina o
+   tema aplicado. */
+[data-tema="escuro"] {
+  --mc-fundo: #0f1720;
+  --mc-superficie: #18212e;
+  --mc-texto: #e6edf3;
+  --mc-suave: #9aa7b4;
+  --mc-borda: #2d3640;
+  --mc-teal-700: #2dd4bf;
+  --mc-teal-500: #5eead4;
+  --mc-teal-50: #0e2a33;
+  --mc-sobre-teal: #0a1c33;
+  --mc-marca: var(--mc-texto);
+  --mc-veil: rgba(2, 6, 10, 0.6);
+  --mc-sobre-navy-suave: rgba(255, 255, 255, 0.9);
+  --mc-sobre-navy-fraco: rgba(255, 255, 255, 0.7);
+  --mc-sucesso: #34d399;
+  --mc-aviso: #fbbf24;
+  --mc-erro: #f87171;
+  --mc-sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --mc-sombra-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.45);
+  --mc-sombra-lg: 0 4px 8px rgba(0, 0, 0, 0.45), 0 16px 32px rgba(0, 0, 0, 0.55);
+  /* chips de status: fundos escuros diferenciados, textos claros, semântica preservada */
+  --mc-chip-azul-bg: #1e3a8a;
+  --mc-chip-azul-fg: #dbeafe;
+  --mc-chip-verde-bg: #14532d;
+  --mc-chip-verde-fg: #dcfce7;
+  --mc-chip-amarelo-bg: #713f12;
+  --mc-chip-amarelo-fg: #fef3c7;
+  --mc-chip-cinza-bg: #4b5563;
+  --mc-chip-cinza-fg: #e5e7eb;
+  --mc-chip-vermelho-bg: #7f1d1d;
+  --mc-chip-vermelho-fg: #fee2e2;
+  --mc-chip-laranja-bg: #92400e;
+  --mc-chip-laranja-fg: #fed7aa;
+  color-scheme: dark;
 }
 
 /* ---------- 2. BASE E RESET ---------- */

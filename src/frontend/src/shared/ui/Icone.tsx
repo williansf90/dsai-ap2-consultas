@@ -25,7 +25,9 @@ export type NomeIcone =
   | "pulmao"
   | "crianca"
   | "estetoscopio"
-  | "especialidade";
+  | "especialidade"
+  | "sol"
+  | "lua";
 
 const CAMINHOS: Record<NomeIcone, ReactNode> = {
   busca: (
@@ -150,6 +152,17 @@ const CAMINHOS: Record<NomeIcone, ReactNode> = {
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 8v8M8 12h8" />
+    </>
+  ),
+  sol: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2M6.34 6.34l1.42 1.42M16.24 16.24l1.42 1.42M2 18l1.41-1.41M20 6l-1.41-1.41M18 18l1.41-1.41M6 6l-1.41-1.41" />
+    </>
+  ),
+  lua: (
+    <>
+      <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
     </>
   ),
 };

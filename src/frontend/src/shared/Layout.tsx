@@ -1,6 +1,7 @@
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import Sino from "@/features/notificacoes/Sino";
 import Icone from "@/shared/ui/Icone";
+import BotaoTema from "@/shared/ui/BotaoTema";
 import { useAuth, type Perfil } from "./auth";
 
 const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
@@ -74,6 +75,7 @@ export default function Layout() {
                 <Icone nome="usuario" tamanho={16} />
                 <span className="suave">{usuario.nome.split(" ")[0]}</span>
               </span>
+              <BotaoTema />
               <button
                 className="secundario"
                 onClick={async () => {

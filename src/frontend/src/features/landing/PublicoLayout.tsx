@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "@/shared/auth";
 import Icone from "@/shared/ui/Icone";
+import BotaoTema from "@/shared/ui/BotaoTema";
 
 const LINKS = [
   { rotulo: "Início", href: "#inicio" },
@@ -79,7 +80,10 @@ export default function PublicoLayout() {
               </a>
             ))}
           </nav>
-          <div className="nav-publico-acoes">{acesso()}</div>
+          <div className="nav-publico-acoes">
+            {acesso()}
+            <BotaoTema />
+          </div>
           <div className="menu-mobile">
             <button
               ref={botaoRef}
@@ -102,6 +106,7 @@ export default function PublicoLayout() {
                   </a>
                 ))}
                 {acesso()}
+                <BotaoTema />
               </nav>
             )}
           </div>
