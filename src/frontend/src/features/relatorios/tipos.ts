@@ -33,3 +33,28 @@ export type Relatorio = {
 };
 
 export type ProfissionalRef = { id: number; nome: string };
+
+// ---------- financeiro (valores sempre em centavos) ----------
+
+export type IndicadoresFinanceiros = {
+  recebido_centavos: number;
+  pendente_centavos: number;
+  estornado_centavos: number;
+  receita_liquida_centavos: number;
+  pagos: number;
+  pendentes: number;
+  estornados: number;
+};
+
+export type ValorPorForma = { forma: string; valor_centavos: number };
+export type ValorPorUnidade = { unidade_id: number; nome: string; valor_centavos: number };
+export type ValorPorProfissional = { profissional_id: number; nome: string; valor_centavos: number };
+export type DiaFinanceiro = { data: string; recebido_centavos: number; estornado_centavos: number };
+
+export type Financeiro = {
+  indicadores: IndicadoresFinanceiros;
+  por_forma: ValorPorForma[];
+  por_unidade: ValorPorUnidade[];
+  por_profissional: ValorPorProfissional[];
+  por_dia: DiaFinanceiro[];
+};

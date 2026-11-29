@@ -7,6 +7,7 @@ import { diaLocal, somarDias } from "@/shared/datas";
 import EstadoVazio from "@/shared/ui/EstadoVazio";
 import Spinner from "@/shared/ui/Spinner";
 import { gerarCsvRelatorio, porcentagem } from "./csv";
+import Financeiro from "./Financeiro";
 import type { ConsultasPorDia, ProfissionalRef, Relatorio } from "./tipos";
 
 /** Dia curto (dd/mm) para o eixo do gráfico. */
@@ -36,8 +37,8 @@ function GraficoDiario({ dias }: { dias: ConsultasPorDia[] }) {
   );
 }
 
-/** Relatórios e indicadores de gestão (admin e recepção). Admin vê todas as unidades. */
-export default function Relatorios() {
+/** Relatórios operacionais de gestão (admin e recepção). Admin vê todas as unidades. */
+function Operacional() {
   const { usuario } = useAuth();
   const ehAdmin = usuario?.perfil === "admin";
   const [inicio, setInicio] = useState(() => somarDias(diaLocal(new Date().toISOString()), -29));
@@ -80,8 +81,7 @@ export default function Relatorios() {
   const semConsultas = Boolean(relatorio && relatorio.indicadores.total === 0);
 
   return (
-    <section>
-      <h1>Relatórios</h1>
+    <>
       <p className="suave">
         Indicadores de gestão por período, unidade e profissional. Os números consideram a data da consulta.
       </p>
@@ -220,6 +220,35 @@ export default function Relatorios() {
           )}
         </>
       )}
+    </>
+  );
+}
+
+/** Relatórios com abas: operacional (consultas) e financeiro (caixa). */
+export default function Relatorios() {
+  const [aba, setAba] = useState<"operacional" | "financeiro">("operacional");
+  return (
+    <section>
+      <h1>Relatórios</h1>
+      <div className="abas" role="tablist" aria-label="Relatórios">
+        <button
+          role="tab"
+          aria-selected={aba === "operacional"}
+          className={aba === "operacional" ? "" : "secundario"}
+          onClick={() => setAba("operacional")}
+        >
+          Operacional
+        </button>
+        <button
+          role="tab"
+          aria-selected={aba === "financeiro"}
+          className={aba === "financeiro" ? "" : "secundario"}
+          onClick={() => setAba("financeiro")}
+        >
+          Financeiro
+        </button>
+      </div>
+      {aba === "operacional" ? <Operacional /> : <Financeiro />}
     </section>
   );
 }

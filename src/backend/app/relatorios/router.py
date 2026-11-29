@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.seguranca import exige_perfil
 from app.relatorios import service
-from app.relatorios.schemas import ProfissionalRef, RelatorioOut
+from app.relatorios.schemas import FinanceiroOut, ProfissionalRef, RelatorioOut
 
 router = APIRouter(tags=["relatorios"])
 gestao = exige_perfil("admin", "recepcao")
@@ -37,3 +37,19 @@ def profissionais(
 ):
     """Profissionais ativos para o filtro; com unidade, só os vinculados a ela."""
     return service.profissionais_disponiveis(db, usuario, unidade_id)
+
+
+@router.get("/relatorios/financeiro", response_model=FinanceiroOut)
+def financeiro(
+    data_inicio: date,
+    data_fim: date,
+    unidade_id: int | None = None,
+    profissional_id: int | None = None,
+    usuario=Depends(gestao),
+    db: Session = Depends(get_db),
+):
+    """Painel de caixa do período: recebido, pendente, estornado e agrupamentos.
+
+    Admin: todas as unidades (ou uma). Recepção: apenas unidades vinculadas (unidade obrigatória).
+    """
+    return service.financeiro(db, usuario, data_inicio, data_fim, unidade_id, profissional_id)

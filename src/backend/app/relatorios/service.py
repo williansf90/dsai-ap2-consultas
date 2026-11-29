@@ -13,6 +13,7 @@ from app.agendamento.models import STATUS_ATIVOS, Consulta
 from app.atendimento.models import recepcao_unidade
 from app.auth.models import Usuario
 from app.clinicas.models import Profissional, Unidade, profissional_unidade
+from app.convenios.models import Pagamento
 from app.core.erros import NaoEncontrado, Proibido, RegraViolada
 from app.core.tempo import FUSO_LOCAL
 
@@ -180,3 +181,139 @@ def profissionais_disponiveis(db: Session, usuario: Usuario, unidade_id: int | N
             .where(profissional_unidade.c.unidade_id == unidade)
         )
     return list(db.scalars(consulta))
+
+
+# ---------- financeiro (SPEC/2026-11-28-relatorios-financeiros.md) ----------
+
+
+def _soma_e_contagem(db: Session, *, condicoes: list, coluna_data, inicio: datetime, fim: datetime, escopo: list) -> tuple[int, int]:
+    """Soma (centavos) e contagem de pagamentos enquadrados pela coluna de data correta."""
+    filtros = [*condicoes, coluna_data >= inicio, coluna_data < fim, *escopo]
+    valor, contagem = db.execute(
+        select(func.coalesce(func.sum(Pagamento.valor_centavos), 0), func.count(Pagamento.id))
+        .join(Consulta, Pagamento.consulta_id == Consulta.id)
+        .where(*filtros)
+    ).one()
+    return int(valor), int(contagem)
+
+
+def financeiro(
+    db: Session,
+    usuario: Usuario,
+    data_inicio: date,
+    data_fim: date,
+    unidade_id: int | None,
+    profissional_id: int | None,
+) -> dict:
+    """Painel de caixa por período: recebido (pago_em), pendente (criado_em) e estornado (estornado_em).
+
+    Agregações no banco; o join pagamento→consulta é 1:1 (consulta_id único), então não
+    há duplicação de valores. Nenhum dado de paciente é retornado.
+    """
+    inicio, fim = _intervalo(data_inicio, data_fim)
+    unidade = _validar_acesso_unidade(db, usuario, unidade_id)
+    if profissional_id is not None:
+        _validar_profissional(db, profissional_id)
+
+    escopo: list = []
+    if unidade is not None:
+        escopo.append(Consulta.unidade_id == unidade)
+    if profissional_id is not None:
+        escopo.append(Consulta.profissional_id == profissional_id)
+
+    # Recebido: dinheiro que entrou no período (pago_em), mesmo que estornado depois —
+    # o estorno muta o status do mesmo registro mas preserva pago_em (RN10).
+    recebido, pagos = _soma_e_contagem(
+        db, condicoes=[Pagamento.status.in_(("pago", "estornado"))], coluna_data=Pagamento.pago_em,
+        inicio=inicio, fim=fim, escopo=escopo,
+    )
+    pendente, pendentes = _soma_e_contagem(
+        db, condicoes=[Pagamento.status == "pendente"], coluna_data=Pagamento.criado_em,
+        inicio=inicio, fim=fim, escopo=escopo,
+    )
+    # Estornado: devolução do período (estornado_em); estorno de valor nunca pago
+    # (pago_em nulo, pendente cancelado) não é saída de caixa.
+    estornado, estornados = _soma_e_contagem(
+        db, condicoes=[Pagamento.status == "estornado", Pagamento.pago_em.is_not(None)],
+        coluna_data=Pagamento.estornado_em, inicio=inicio, fim=fim, escopo=escopo,
+    )
+
+    # recebidos agrupados por forma, por unidade e por profissional (3 agregações no banco)
+    def _agrupar(colunas, joins, order_by):
+        consulta = (
+            select(*colunas, func.coalesce(func.sum(Pagamento.valor_centavos), 0))
+            .join(Consulta, Pagamento.consulta_id == Consulta.id)
+        )
+        for alvo in joins:
+            consulta = consulta.join(alvo["modelo"], alvo["condicao"])
+        return db.execute(
+            consulta.where(
+                Pagamento.status.in_(("pago", "estornado")),  # recebido mesmo que estornado depois
+                Pagamento.pago_em >= inicio, Pagamento.pago_em < fim, *escopo,
+            )
+            .group_by(*colunas)
+            .order_by(*order_by)
+        ).all()
+
+    linhas_forma = _agrupar([Pagamento.forma], [], [func.sum(Pagamento.valor_centavos).desc(), Pagamento.forma])
+    linhas_unidade = _agrupar(
+        [Consulta.unidade_id, Unidade.nome],
+        [{"modelo": Unidade, "condicao": Consulta.unidade_id == Unidade.id}],
+        [Unidade.nome],
+    )
+    linhas_profissional = _agrupar(
+        [Consulta.profissional_id, Profissional.nome],
+        [{"modelo": Profissional, "condicao": Consulta.profissional_id == Profissional.id}],
+        [Profissional.nome],
+    )
+
+    # evolução diária no fuso da aplicação (mesmo deslocamento fixo do relatório operacional)
+    deslocamento_min = int(inicio.utcoffset().total_seconds() // 60)
+    dia_recebido = _dia_local(Pagamento.pago_em, deslocamento_min).label("dia")
+    dia_estornado = _dia_local(Pagamento.estornado_em, deslocamento_min).label("dia")
+    por_dia: dict[date, dict[str, int]] = {}
+    for dia, valor in db.execute(
+        select(dia_recebido, func.coalesce(func.sum(Pagamento.valor_centavos), 0))
+        .join(Consulta, Pagamento.consulta_id == Consulta.id)
+        .where(
+            Pagamento.status.in_(("pago", "estornado")),
+            Pagamento.pago_em >= inicio, Pagamento.pago_em < fim, *escopo,
+        )
+        .group_by("dia")
+    ):
+        por_dia.setdefault(dia, {"recebido": 0, "estornado": 0})["recebido"] += int(valor)
+    for dia, valor in db.execute(
+        select(dia_estornado, func.coalesce(func.sum(Pagamento.valor_centavos), 0))
+        .join(Consulta, Pagamento.consulta_id == Consulta.id)
+        .where(
+            Pagamento.status == "estornado", Pagamento.pago_em.is_not(None),
+            Pagamento.estornado_em >= inicio, Pagamento.estornado_em < fim, *escopo,
+        )
+        .group_by("dia")
+    ):
+        por_dia.setdefault(dia, {"recebido": 0, "estornado": 0})["estornado"] += int(valor)
+    dias = []
+    dia_atual = data_inicio
+    while dia_atual <= data_fim:
+        registro = por_dia.get(dia_atual, {"recebido": 0, "estornado": 0})
+        dias.append({"data": dia_atual, "recebido_centavos": registro["recebido"],
+                     "estornado_centavos": registro["estornado"]})
+        dia_atual += timedelta(days=1)
+
+    return {
+        "indicadores": {
+            "recebido_centavos": recebido,
+            "pendente_centavos": pendente,
+            "estornado_centavos": estornado,
+            "receita_liquida_centavos": recebido - estornado,
+            "pagos": pagos,
+            "pendentes": pendentes,
+            "estornados": estornados,
+        },
+        "por_forma": [{"forma": forma, "valor_centavos": int(valor)} for forma, valor in linhas_forma],
+        "por_unidade": [{"unidade_id": u_id, "nome": nome, "valor_centavos": int(valor)}
+                        for u_id, nome, valor in linhas_unidade],
+        "por_profissional": [{"profissional_id": p_id, "nome": nome, "valor_centavos": int(valor)}
+                             for p_id, nome, valor in linhas_profissional],
+        "por_dia": dias,
+    }
