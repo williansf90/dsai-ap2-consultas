@@ -26,6 +26,7 @@ const ROTULOS_ACAO: Record<string, string> = {
   "consulta.check_in": "Check-in de paciente",
   "consulta.finalizar": "Finalização de atendimento",
   "consulta.faltou": "Registro de falta",
+  "prontuario.consultar": "Consulta ao prontuário",
 };
 
 const ROTULOS_ENTIDADE: Record<string, string> = {

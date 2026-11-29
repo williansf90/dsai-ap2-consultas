@@ -93,19 +93,31 @@ def finalizar(db: Session, consulta_id: int, autor: Usuario, anotacao: str) -> C
     return consulta
 
 
+def anotacao_autorizada(db: Session, consulta: Consulta, autor: Usuario, eu: Profissional | None = None) -> bool:
+    """Política única de visibilidade da anotação: o autor (usuário do profissional da
+    consulta) ou profissional que compartilha ao menos uma especialidade.
+
+    Reutilizada pelo prontuário (SPEC/2026-11-29-prontuario-eletronico.md); alterações
+    aqui valem para todos os consumidores. `eu` permite pré-carregar o Profissional do
+    autor e evitar uma consulta por item.
+    """
+    if consulta.profissional.usuario_id == autor.id:
+        return True
+    if autor.perfil != "profissional":
+        return False
+    if eu is None:
+        eu = db.scalar(select(Profissional).where(Profissional.usuario_id == autor.id))
+    minhas = {e.id for e in eu.especialidades} if eu else set()
+    em_comum = {e.id for e in consulta.profissional.especialidades} & minhas
+    return bool(em_comum)
+
+
 def anotacao(db: Session, consulta_id: int, autor: Usuario) -> str | None:
     """Anotação visível só para o profissional da consulta e para quem compartilha especialidade."""
     consulta = db.get(Consulta, consulta_id)
     if consulta is None:
         raise NaoEncontrado("Consulta não encontrada.")
-    if consulta.profissional.usuario_id == autor.id:
-        return consulta.anotacao
-    if autor.perfil != "profissional":
-        raise Proibido("Esta anotação não está disponível para o seu perfil.")
-    eu = db.scalar(select(Profissional).where(Profissional.usuario_id == autor.id))
-    minhas = {e.id for e in eu.especialidades} if eu else set()
-    em_comum = {e.id for e in consulta.profissional.especialidades} & minhas
-    if not em_comum:
+    if not anotacao_autorizada(db, consulta, autor):
         raise Proibido("Esta anotação não está disponível para o seu perfil.")
     return consulta.anotacao
 

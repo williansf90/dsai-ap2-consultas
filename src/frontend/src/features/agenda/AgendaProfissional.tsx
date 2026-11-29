@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import AcoesAtendimento from "@/features/atendimento/AcoesAtendimento";
 import { ROTULO_STATUS, type Consulta } from "@/features/agendamento/tipos";
 import { api } from "@/shared/api";
@@ -75,6 +76,7 @@ export default function AgendaProfissional() {
                         {c.tipo_consulta.nome} · {c.unidade.nome}
                         {c.sala ? ` · Sala ${c.sala.nome}` : ""}
                       </span>
+                      <Link to={`/prontuario/pacientes/${c.paciente.id}`}>Ver prontuário</Link>
                     </span>
                     <span className={`status status-${c.status}`}>{ROTULO_STATUS[c.status] ?? c.status}</span>
                     <AcoesAtendimento consulta={c} />

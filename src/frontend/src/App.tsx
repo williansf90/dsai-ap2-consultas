@@ -29,6 +29,7 @@ import CaixaDoDia from "@/features/convenios/CaixaDoDia";
 import MeusConvenios from "@/features/convenios/MeusConvenios";
 import RepassesAdmin from "@/features/repasses/RepassesAdmin";
 import MeusRepasses from "@/features/repasses/MeusRepasses";
+import ProntuarioPaciente from "@/features/prontuario/ProntuarioPaciente";
 import Salas from "@/features/salas/Salas";
 import PainelChamadas from "@/features/painel/PainelChamadas";
 import CentralNotificacoes from "@/features/notificacoes/CentralNotificacoes";
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="/profissional/disponibilidade" element={<Disponibilidade />} />
             <Route path="/profissional/avaliacoes" element={<MinhasAvaliacoes />} />
             <Route path="/meus-repasses" element={<MeusRepasses />} />
+            <Route path="/prontuario/pacientes/:pacienteId" element={<ProntuarioPaciente />} />
           </Route>
           <Route element={<RotaProtegida perfis={["recepcao", "admin"]} />}>
             <Route path="/recepcao/agendar" element={<AgendarRecepcao />} />
