@@ -462,3 +462,123 @@ test("rotas protegidas preservam o comportamento de redirecionar para o login", 
   renderizar(<App />, { rota: "/minhas-consultas" });
   expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
 });
+
+const TOKENS = { access_token: "a", refresh_token: "r" };
+
+const PACIENTE = { id: 1, nome: "Maria Silva", email: "maria@teste.com", perfil: "paciente" as const };
+const PROFISSIONAL = {
+  id: 2,
+  nome: "Dr. João Souza",
+  email: "joao@teste.com",
+  perfil: "profissional" as const,
+};
+const RECEPCAO = { id: 3, nome: "Rosa Recepção", email: "rosa@teste.com", perfil: "recepcao" as const };
+const ADMIN = { id: 4, nome: "Ana Admin", email: "ana@teste.com", perfil: "admin" as const };
+
+function rotasLoginEu(
+  usuario: typeof PACIENTE | typeof PROFISSIONAL | typeof RECEPCAO | typeof ADMIN,
+) {
+  return [
+    (url: string) => (url.endsWith("/auth/login") ? { corpo: TOKENS } : undefined),
+    (url: string) => (url.endsWith("/auth/eu") ? { corpo: usuario } : undefined),
+  ];
+}
+
+async function logarViaLanding(
+  usuario: typeof PACIENTE | typeof PROFISSIONAL | typeof RECEPCAO | typeof ADMIN,
+) {
+  await userEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: "Entrar" }));
+  await userEvent.type(await screen.findByLabelText("E-mail"), usuario.email);
+  await userEvent.type(screen.getByLabelText("Senha"), "senha1234");
+  await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+}
+
+test("login de paciente iniciado na landing reconhece a sessão imediatamente", async () => {
+  mockFetch(...rotasLanding(), ...rotasLoginEu(PACIENTE));
+  renderizar(<App />, { rota: "/" });
+  await logarViaLanding(PACIENTE);
+  await within(screen.getByRole("banner")).findByText("Maria");
+  await within(screen.getByRole("banner")).findByRole("button", { name: "Sair" });
+  expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
+  expect(within(screen.getByRole("banner")).queryByRole("link", { name: "Criar conta" })).not.toBeInTheDocument();
+});
+
+test("login de profissional iniciado na landing reconhece o perfil", async () => {
+  mockFetch(...rotasLanding(), ...rotasLoginEu(PROFISSIONAL));
+  renderizar(<App />, { rota: "/" });
+  await logarViaLanding(PROFISSIONAL);
+  await within(screen.getByRole("banner")).findByText("Dr.");
+  await within(screen.getByRole("banner")).findByRole("button", { name: "Sair" });
+  expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
+});
+
+test("login de recepção iniciado na landing reconhece o perfil", async () => {
+  mockFetch(...rotasLanding(), ...rotasLoginEu(RECEPCAO));
+  renderizar(<App />, { rota: "/" });
+  await logarViaLanding(RECEPCAO);
+  await within(screen.getByRole("banner")).findByText("Rosa");
+  await within(screen.getByRole("banner")).findByRole("button", { name: "Sair" });
+  expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
+});
+
+test("login de administrador iniciado na landing reconhece o perfil", async () => {
+  mockFetch(...rotasLanding(), ...rotasLoginEu(ADMIN));
+  renderizar(<App />, { rota: "/" });
+  await logarViaLanding(ADMIN);
+  await within(screen.getByRole("banner")).findByText("Ana");
+  await within(screen.getByRole("banner")).findByRole("button", { name: "Sair" });
+  expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
+});
+
+test("cabeçalho é atualizado imediatamente após a autenticação, sem recarregar", async () => {
+  mockFetch(...rotasLanding(), ...rotasLoginEu(PACIENTE));
+  renderizar(<App />, { rota: "/" });
+  await logarViaLanding(PACIENTE);
+  expect(await within(screen.getByRole("banner")).findByText("Maria")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
+});
+
+test("recarregamento da página mantém a sessão sem exibir botões de visitante", async () => {
+  localStorage.setItem("marcaconsulta.tokens", JSON.stringify(TOKENS));
+  mockFetch(
+    ...rotasLanding(),
+    (url) => (url.endsWith("/auth/eu") ? { corpo: PACIENTE } : undefined),
+  );
+  renderizar(<App />, { rota: "/" });
+  // enquanto verifica a sessão persistida, não expõe botões de visitante
+  expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
+  await within(screen.getByRole("banner")).findByText("Maria");
+  await within(screen.getByRole("banner")).findByRole("button", { name: "Sair" });
+  expect(screen.queryByRole("link", { name: "Entrar" })).not.toBeInTheDocument();
+  localStorage.removeItem("marcaconsulta.tokens");
+});
+
+test("logout limpa a sessão e volta ao estado de visitante", async () => {
+  localStorage.setItem("marcaconsulta.tokens", JSON.stringify(TOKENS));
+  mockFetch(
+    ...rotasLanding(),
+    (url) => (url.endsWith("/auth/eu") ? { corpo: PACIENTE } : undefined),
+    (url) => (url.endsWith("/auth/logout") ? { status: 204 } : undefined),
+  );
+  renderizar(<App />, { rota: "/" });
+  await within(screen.getByRole("banner")).findByText("Maria");
+  await within(screen.getByRole("banner")).findByRole("button", { name: "Sair" });
+  await userEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Sair" }));
+  await within(screen.getByRole("banner")).findByRole("link", { name: "Entrar" });
+  expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
+  localStorage.removeItem("marcaconsulta.tokens");
+});
+
+test("login iniciado por rota protegida preserva a rota de origem", async () => {
+  mockFetch(
+    (url) => (url.endsWith("/auth/login") ? { corpo: TOKENS } : undefined),
+    (url) => (url.endsWith("/auth/eu") ? { corpo: PACIENTE } : undefined),
+    (url) => (url.endsWith("/consultas/minhas") ? { corpo: { proximas: [], passadas: [] } } : undefined),
+  );
+  renderizar(<App />, { rota: "/minhas-consultas" });
+  await screen.findByRole("heading", { name: "Entrar" });
+  await userEvent.type(await screen.findByLabelText("E-mail"), PACIENTE.email);
+  await userEvent.type(screen.getByLabelText("Senha"), "senha1234");
+  await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+  await screen.findByRole("heading", { name: "Minhas consultas" });
+});

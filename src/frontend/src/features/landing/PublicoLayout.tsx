@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "@/shared/auth";
 import Icone from "@/shared/ui/Icone";
 
 const LINKS = [
@@ -12,9 +13,41 @@ const LINKS = [
 /** Layout público da Landing: header sticky com menu mobile acessível e rodapé
  * institucional (sem dados de contato fictícios). */
 export default function PublicoLayout() {
+  const { usuario, carregando, sair } = useAuth();
   const [aberto, setAberto] = useState(false);
+  const navegar = useNavigate();
   const botaoRef = useRef<HTMLButtonElement>(null);
   const primeiroLinkRef = useRef<HTMLAnchorElement>(null);
+
+  function acesso() {
+    // Enquanto a sessão persistida está sendo verificada, não expõe botões de
+    // visitante para evitar piscar a interface antes de saber se há sessão.
+    if (carregando) return null;
+    if (usuario) {
+      return (
+        <>
+          <span className="suave">{usuario.nome.split(" ")[0]}</span>
+          <button
+            className="secundario"
+            onClick={async () => {
+              await sair();
+              navegar("/");
+            }}
+          >
+            Sair
+          </button>
+        </>
+      );
+    }
+    return (
+      <>
+        <Link to="/login">Entrar</Link>
+        <Link to="/cadastro" className="botao">
+          Criar conta
+        </Link>
+      </>
+    );
+  }
 
   useEffect(() => {
     if (!aberto) return;
@@ -46,12 +79,7 @@ export default function PublicoLayout() {
               </a>
             ))}
           </nav>
-          <div className="nav-publico-acoes">
-            <Link to="/login">Entrar</Link>
-            <Link to="/cadastro" className="botao">
-              Criar conta
-            </Link>
-          </div>
+          <div className="nav-publico-acoes">{acesso()}</div>
           <div className="menu-mobile">
             <button
               ref={botaoRef}
@@ -73,8 +101,7 @@ export default function PublicoLayout() {
                     {l.rotulo}
                   </a>
                 ))}
-                <Link to="/login">Entrar</Link>
-                <Link to="/cadastro">Criar conta</Link>
+                {acesso()}
               </nav>
             )}
           </div>
@@ -94,10 +121,7 @@ export default function PublicoLayout() {
                 </a>
               ))}
             </nav>
-            <div className="rodape-acesso">
-              <Link to="/login">Entrar</Link>
-              <Link to="/cadastro">Criar conta</Link>
-            </div>
+            <div className="rodape-acesso">{acesso()}</div>
           </div>
           <p className="rodape-nota">
             Privacidade: seus dados são tratados conforme a LGPD e usados apenas para o agendamento e o
