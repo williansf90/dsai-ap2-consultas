@@ -22,11 +22,11 @@ Tabela `pagamentos` (valor em centavos, `forma`, `status`, datas) ligada 1:1 à 
 
 | Indicador | Definição |
 |---|---|
-| Total recebido | soma de `valor_centavos` dos pagamentos com `status = 'pago'` e `pago_em` no período |
+| Total recebido | soma de `valor_centavos` dos pagamentos efetivamente recebidos no período: `pago_em` no período e `status IN ('pago','estornado')` — o estorno altera o status do mesmo registro mas preserva `pago_em` (RN10 de convênios), então um pagamento estornado depois continua contando como recebido no período em que foi pago |
 | Total pendente | soma de `valor_centavos` dos pagamentos com `status = 'pendente'` e `criado_em` no período (snapshot: pendências geradas no período que continuam sem pagar) |
-| Total estornado | soma de `valor_centavos` dos pagamentos com `status = 'estornado'` e `estornado_em` no período |
+| Total estornado | soma de `valor_centavos` das devoluções do período: `status = 'estornado'`, `estornado_em` no período e `pago_em` não nulo — estorno de pagamento que nunca foi pago (pendente cancelado) não é saída de caixa |
 | Receita líquida | recebido − estornado |
-| Quantidade por status | contagem de pagamentos com os mesmos critérios de data acima (pago por `pago_em`, pendente por `criado_em`, estornado por `estornado_em`) |
+| Quantidade por status | `pagos`: recebimentos no período (mesmo critério do recebido); `pendentes` (mesmo critério do pendente); `estornados`: devoluções no período (mesmo critério do estornado) |
 | Por forma de pagamento | recebidos agrupados por `forma` (`cartao`, `pix`, `dinheiro`) |
 | Por unidade | recebidos agrupados pela unidade da consulta |
 | Por profissional | recebidos agrupados pelo profissional da consulta |
@@ -39,12 +39,17 @@ para admin; unidade obrigatória para recepção).
 
 ## 3. Regras de negócio
 
-- **RF1 — Recebido é só pago.** Apenas `status = 'pago'` conta como receita; pendentes
-  nunca entram no total recebido nem na receita líquida.
-- **RF2 — Estorno reduz a receita líquida.** Receita líquida = recebido − estornado do
-  mesmo período; o estorno preserva `pago_em` (RN10 de convênios) e é enquadrado pelo
-  próprio `estornado_em`, então um pagamento recebido e estornado em períodos diferentes
-  aparece corretamente em cada período.
+- **RF1 — Recebido é dinheiro que entrou no período.** Conta como recebido o pagamento com
+  `pago_em` no período e `status IN ('pago','estornado')`. O estorno altera o status do
+  mesmo registro, mas preserva `pago_em` (RN10 de convênios); por isso o recebimento é
+  reconstruído pela data de pagamento, e não pelo status atual. Pendentes nunca entram
+  no total recebido nem na receita líquida.
+- **RF2 — Estorno reduz a receita líquida apenas quando houve recebimento.** Estornado =
+  `status = 'estornado'` com `estornado_em` no período e `pago_em` não nulo; estorno de
+  pagamento que nunca foi pago (pendente cancelado) não é saída de caixa. Pagamento pago
+  e estornado **no mesmo período**: entra no recebido e no estornado, com receita líquida
+  zero. Pagamento pago em período anterior e estornado no atual: o período do pagamento
+  mantém o recebido (+100) e o período atual registra a devolução (−100).
 - **RF3 — Data que determina a inclusão no período.** Recebido: `pago_em`.
   Estornado: `estornado_em`. Pendente: `criado_em`. Datas comparadas em
   `America/Sao_Paulo`, período fechado `[00:00 de data_inicio, 00:00 do dia seguinte a
@@ -120,10 +125,12 @@ agenda), preservando a aba "Operacional" atual:
 
 ## 7. Critérios de aceitação
 
-1. Recebido soma somente pagos com `pago_em` no período; pendentes entram apenas no
-   indicador de pendente (com `criado_em` no período) e nunca na receita.
-2. Estornados (por `estornado_em` no período) entram no total estornado e reduzem a
-   receita líquida na mesma proporção.
+1. Recebido soma os pagamentos com `pago_em` no período, mesmo que estornados depois
+   (`status IN ('pago','estornado')`); pendentes entram apenas no indicador de pendente
+   (com `criado_em` no período) e nunca na receita.
+2. Pagamento pago e estornado no mesmo período resulta em receita líquida zero; pago em
+   período anterior e estornado no atual registra a devolução no período atual; estorno de
+   pagamento nunca pago (`pago_em` nulo) não gera saída de caixa.
 3. Agrupamentos por forma, unidade e profissional somam exatamente os recebidos do
    período, sem duplicação, e com valores em centavos.
 4. Pagamentos com datas fora do período ficam de fora de todos os indicadores.
