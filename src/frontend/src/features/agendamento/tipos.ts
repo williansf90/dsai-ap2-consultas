@@ -29,6 +29,7 @@ export type Consulta = {
   tipo_consulta: { id: number; nome: string; duracao_min: number };
   pagamento: Pagamento | null;
   carteirinha: CarteirinhaResumo | null;
+  confirmacao_em: string | null;
   pode_cancelar: boolean;
   pode_remarcar: boolean;
   avaliada: boolean;

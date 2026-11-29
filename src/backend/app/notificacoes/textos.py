@@ -29,6 +29,10 @@ MODELOS = {
         "titulo": "Oportunidade na lista de espera",
         "texto": "Surgiu um horário com {profissional} ({tipo_consulta}) em {data_hora}, na unidade {unidade}. Aceite até {prazo}. O horário não fica reservado enquanto você decide.",
     },
+    "lembrete_consulta": {
+        "titulo": "Lembrete de consulta",
+        "texto": "Sua consulta com {profissional} ({tipo_consulta}) está marcada para {data_hora}, na unidade {unidade}.",
+    },
 }
 
 

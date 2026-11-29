@@ -415,10 +415,38 @@ def remarcar(db: Session, consulta: Consulta, autor: Usuario, inicio: datetime, 
 
 # ---------- consultas ----------
 
+MOTIVOS_SEM_CONFIRMACAO = {
+    "confirmada": "O check-in desta consulta já foi feito.",
+    "em_atendimento": "Esta consulta já está em atendimento.",
+    "realizada": "Esta consulta já foi realizada.",
+    "cancelada_paciente": "Esta consulta foi cancelada.",
+    "cancelada_clinica": "Esta consulta foi cancelada.",
+    "faltou": "Esta consulta está registrada como falta.",
+}
+
+
+def confirmar_presenca(db: Session, consulta_id: int, paciente: Usuario) -> Consulta:
+    """RSVP do paciente (SPEC/2026-11-28-lembretes-e-confirmacao.md): grava confirmacao_em sem mudar o status.
+
+    Só o dono da consulta (sessão autenticada) confirma; idempotente: confirmar de novo é
+    sucesso sem efeito colateral. Não altera o fluxo de check-in da unidade.
+    """
+    consulta = db.get(Consulta, consulta_id)
+    if consulta is None or consulta.paciente_id != paciente.id:
+        raise NaoEncontrado("Consulta não encontrada.")
+    if consulta.confirmacao_em is not None:
+        return consulta  # RC4: já confirmada, nada muda
+    if consulta.status != "marcada":
+        raise RegraViolada(MOTIVOS_SEM_CONFIRMACAO.get(consulta.status, "Esta consulta não aceita confirmação."))
+    consulta.confirmacao_em = agora_utc()
+    db.commit()
+    return consulta
+
 def com_permissoes(consulta: Consulta, usuario: Usuario, avaliada: bool = False) -> dict:
     dados = {c: getattr(consulta, c) for c in (
         "id", "inicio", "fim", "status", "forma_pagamento", "preco_centavos", "remarcacoes",
         "paciente", "profissional", "unidade", "tipo_consulta", "pagamento", "carteirinha",
+        "confirmacao_em",
     )}
     return {**dados, "pode_cancelar": pode_cancelar(consulta, usuario),
             "pode_remarcar": pode_remarcar(consulta, usuario), "avaliada": avaliada}

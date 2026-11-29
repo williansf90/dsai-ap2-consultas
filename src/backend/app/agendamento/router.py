@@ -62,6 +62,13 @@ def remarcar(consulta_id: int, dados: RemarcarIn, usuario=Depends(quem_marca), d
     return service.com_permissoes(nova, usuario)
 
 
+@router.post("/consultas/{consulta_id}/confirmar", response_model=ConsultaOut)
+def confirmar(consulta_id: int, usuario=Depends(exige_perfil("paciente")), db: Session = Depends(get_db)):
+    """Confirmação de presença do paciente (RSVP); idempotente e sem mudança de status."""
+    consulta = service.confirmar_presenca(db, consulta_id, usuario)
+    return service.com_permissoes(consulta, usuario)
+
+
 @router.get("/consultas/{consulta_id}/historico", response_model=list[HistoricoOut])
 def historico(consulta_id: int, usuario=Depends(usuario_atual), db: Session = Depends(get_db)):
     return service.historico(db, service.obter_consulta(db, consulta_id, usuario))

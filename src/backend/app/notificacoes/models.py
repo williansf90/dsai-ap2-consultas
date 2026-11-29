@@ -12,6 +12,7 @@ TIPOS = (
     "consulta_cancelada",
     "consulta_realizada",
     "oportunidade_vaga",
+    "lembrete_consulta",
 )
 
 

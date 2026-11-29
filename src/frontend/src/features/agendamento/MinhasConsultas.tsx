@@ -55,6 +55,9 @@ export function CartaoConsulta({ consulta, acoes }: { consulta: Consulta; acoes?
             Carteirinha nº {consulta.carteirinha.numero} · validade {formatarData(consulta.carteirinha.validade)}
           </p>
         )}
+        {consulta.confirmacao_em && (
+          <p className="suave">Presença confirmada em {formatarDataHora(consulta.confirmacao_em)}</p>
+        )}
       </div>
       {acoes && <div className="consulta-acoes">{acoes}</div>}
     </article>
@@ -87,6 +90,10 @@ export default function MinhasConsultas() {
 
   const cancelar = useMutation({
     mutationFn: (id: number) => api<Consulta>(`/consultas/${id}/cancelar`, { method: "POST" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["minhas-consultas"] }),
+  });
+  const confirmar = useMutation({
+    mutationFn: (id: number) => api<Consulta>(`/consultas/${id}/confirmar`, { method: "POST" }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["minhas-consultas"] }),
   });
   const [avisoExportacao, setAvisoExportacao] = useState<string | null>(null);
@@ -143,6 +150,11 @@ export default function MinhasConsultas() {
           {(cancelar.error as Error).message}
         </p>
       )}
+      {confirmar.error && (
+        <p role="alert" className="erro">
+          {(confirmar.error as Error).message}
+        </p>
+      )}
       {data &&
         lista.length === 0 &&
         (aba === "proximas" ? (
@@ -157,6 +169,11 @@ export default function MinhasConsultas() {
           acoes={
             <>
               <div className="acoes">
+                {c.status === "marcada" && !c.confirmacao_em && (
+                  <button className="botao" disabled={confirmar.isPending} onClick={() => confirmar.mutate(c.id)}>
+                    Confirmar presença
+                  </button>
+                )}
                 {c.status === "realizada" && (
                   <button className="secundario" disabled={comprovante.isPending} onClick={() => comprovante.mutate(c.id)}>
                     Comprovante (PDF)

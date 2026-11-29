@@ -28,6 +28,7 @@ REVISAO_AVALIACOES = "f1e2d3c4b5a6"
 REVISAO_ESPERA = "a9c8b7d6e5f4"
 REVISAO_CONVENIOS = "a1b2c3d4e5f6"
 REVISAO_AUDITORIA = "3a5b7c9d1e2f"
+REVISAO_LEMBRETES = "b5c3a1d9e7f4"
 
 
 @pytest.fixture(scope="module")
@@ -242,6 +243,21 @@ def test_migracao_de_auditoria_cria_tabela_e_reverte(url_migracao):
     _alembic(url_migracao, "downgrade", REVISAO_CONVENIOS)
     with _conectar(url_migracao).connect() as conn:
         assert not _tabela_existe(conn, "registros_auditoria")
+
+
+def test_migracao_de_lembretes_cria_tabela_coluna_e_tipo_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "lembretes_consulta")
+        assert "confirmacao_em" in _colunas_de(conn, "consultas")
+        assert "24h" in _definicao_check(conn, "lembretes_consulta", "ck_lembretes_tipo")
+        assert "UNIQUE" in _definicao_check(conn, "lembretes_consulta", "uq_lembretes_consulta")
+        assert "lembrete_consulta" in _definicao_check_tipo(conn)
+    _alembic(url_migracao, "downgrade", REVISAO_AUDITORIA)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "lembretes_consulta")
+        assert "confirmacao_em" not in _colunas_de(conn, "consultas")
+        assert "lembrete_consulta" not in _definicao_check_tipo(conn)
 
 
 def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):

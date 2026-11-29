@@ -52,6 +52,7 @@ class ConsultaOut(BaseModel):
     unidade: UnidadeRef
     tipo_consulta: TipoRef
     pagamento: PagamentoOut | None = None
+    confirmacao_em: datetime | None = None
     carteirinha: CarteirinhaOut | None = None
     pode_cancelar: bool = False
     pode_remarcar: bool = False

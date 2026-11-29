@@ -59,6 +59,8 @@ class Consulta(Base):
     atendimento_inicio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     atendimento_fim: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     anotacao: Mapped[str | None] = mapped_column(Text)
+    # confirmação de presença pelo paciente (SPEC/2026-11-28-lembretes-e-confirmacao.md)
+    confirmacao_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     paciente: Mapped[Usuario] = relationship(foreign_keys=[paciente_id], lazy="joined")
     profissional: Mapped[Profissional] = relationship(lazy="joined")

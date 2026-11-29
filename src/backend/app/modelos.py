@@ -5,6 +5,7 @@ from app.atendimento import models as atendimento_models  # noqa: F401
 from app.auditoria import models as auditoria_models  # noqa: F401
 from app.avaliacoes import models as avaliacoes_models  # noqa: F401
 from app.espera import models as espera_models  # noqa: F401
+from app.lembretes import models as lembretes_models  # noqa: F401
 from app.auth import models as auth_models  # noqa: F401
 from app.clinicas import models as clinicas_models  # noqa: F401
 from app.convenios import models as convenios_models  # noqa: F401
