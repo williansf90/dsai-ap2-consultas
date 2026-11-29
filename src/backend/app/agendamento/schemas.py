@@ -53,6 +53,7 @@ class ConsultaOut(BaseModel):
     unidade: UnidadeRef
     tipo_consulta: TipoRef
     sala: SalaRef | None = None
+    senha_atendimento: str | None = None
     pagamento: PagamentoOut | None = None
     confirmacao_em: datetime | None = None
     carteirinha: CarteirinhaOut | None = None

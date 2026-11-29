@@ -7,6 +7,7 @@ from app.auth.models import Usuario
 from app.clinicas.models import Profissional, TipoConsulta, Unidade
 from app.convenios.models import Carteirinha, Pagamento
 from app.core.db import Base
+from app.painel.models import SenhaAtendimento
 from app.salas.models import Sala
 
 STATUS = (
@@ -80,6 +81,7 @@ class Consulta(Base):
     unidade: Mapped[Unidade] = relationship(lazy="joined")
     tipo_consulta: Mapped[TipoConsulta] = relationship(lazy="joined")
     sala: Mapped[Sala | None] = relationship(lazy="joined")
+    senha: Mapped[SenhaAtendimento | None] = relationship(uselist=False, lazy="joined")
     pagamento: Mapped[Pagamento | None] = relationship(back_populates="consulta", lazy="joined")
     carteirinha: Mapped[Carteirinha | None] = relationship(lazy="joined")
 

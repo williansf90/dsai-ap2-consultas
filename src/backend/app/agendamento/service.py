@@ -469,6 +469,13 @@ def com_permissoes(consulta: Consulta, usuario: Usuario, avaliada: bool = False)
         "paciente", "profissional", "unidade", "tipo_consulta", "pagamento", "carteirinha",
         "confirmacao_em", "sala",
     )}
+    # senha de atendimento gerada no check-in (SPEC/2026-11-28-painel-de-chamadas.md):
+    # visível apenas para o dono da consulta; o restante da equipe usa o painel coletivo
+    dados["senha_atendimento"] = (
+        consulta.senha.senha
+        if consulta.senha is not None and consulta.paciente_id == usuario.id
+        else None
+    )
     return {**dados, "pode_cancelar": pode_cancelar(consulta, usuario),
             "pode_remarcar": pode_remarcar(consulta, usuario), "avaliada": avaliada}
 

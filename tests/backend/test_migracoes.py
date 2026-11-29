@@ -31,6 +31,7 @@ REVISAO_AUDITORIA = "3a5b7c9d1e2f"
 REVISAO_LEMBRETES = "b5c3a1d9e7f4"
 REVISAO_REPASSES = "c4d5e6f7a8b9"
 REVISAO_SALAS = "e7f5b1d2c3a4"
+REVISAO_PAINEL = "f3a9c2b1d4e5"
 
 
 @pytest.fixture(scope="module")
@@ -303,6 +304,26 @@ def test_migracao_de_salas_cria_tabela_coluna_e_indice_e_reverte(url_migracao):
     with _conectar(url_migracao).connect() as conn:
         assert not _tabela_existe(conn, "salas")
         assert "sala_id" not in _colunas_de(conn, "consultas")
+
+
+def test_migracao_de_painel_de_chamadas_cria_tabelas_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "senhas_atendimento")
+        assert _tabela_existe(conn, "chamadas_painel")
+        colunas = _colunas_de(conn, "senhas_atendimento")
+        for coluna in ("id", "consulta_id", "unidade_id", "dia", "senha", "criado_em"):
+            assert coluna in colunas
+        assert "UNIQUE" in _definicao_check(conn, "senhas_atendimento", "uq_senhas_atendimento_unidade_dia")
+        colunas = _colunas_de(conn, "chamadas_painel")
+        for coluna in ("id", "consulta_id", "unidade_id", "sala_id", "senha",
+                       "chamado_por_id", "chamado_em"):
+            assert coluna in colunas
+        assert "chamadas_painel" in _definicao_indice(conn, "ix_chamadas_painel_unidade_em")
+    _alembic(url_migracao, "downgrade", REVISAO_SALAS)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "senhas_atendimento")
+        assert not _tabela_existe(conn, "chamadas_painel")
 
 
 def test_check_de_anotacao_recusa_acima_de_5000_no_banco(db):

@@ -22,7 +22,11 @@ MAX_ANOTACAO = 5000
 
 
 def check_in(db: Session, consulta_id: int, autor: Usuario) -> Consulta:
-    """marcada → confirmada no dia da consulta, a partir de 1 hora antes; grava chegada_em."""
+    """marcada → confirmada no dia da consulta, a partir de 1 hora antes; grava chegada_em.
+
+    Gera a senha de atendimento na mesma transação (SPEC/2026-11-28-painel-de-chamadas.md),
+    sob o lock da unidade (consulta → unidade, ordem única de locks do projeto).
+    """
     consulta = obter_para_transicao(db, consulta_id)
     if autor.perfil == "paciente" and consulta.paciente_id != autor.id:
         raise NaoEncontrado("Consulta não encontrada.")
@@ -32,23 +36,32 @@ def check_in(db: Session, consulta_id: int, autor: Usuario) -> Consulta:
         raise RegraViolada("O check-in só é possível no dia da consulta, a partir de 1 hora antes do horário.")
     mudar_status(db, consulta, "confirmada", autor)
     consulta.chegada_em = agora
+    from app.painel import service as painel
+
+    senha = painel.gerar_senha(db, consulta)
     registrar_auditoria(
         db, acao="consulta.check_in", entidade="consulta", entidade_id=consulta.id,
         unidade_id=consulta.unidade_id, usuario=autor,
         detalhes={"paciente_id": consulta.paciente_id, "profissional_id": consulta.profissional_id,
-                  "inicio": consulta.inicio.isoformat()},
+                  "inicio": consulta.inicio.isoformat(), "senha": senha.senha},
     )
     db.commit()
     return consulta
 
 
 def chamar(db: Session, consulta_id: int, autor: Usuario) -> Consulta:
-    """confirmada → em_atendimento; só o profissional dono; grava atendimento_inicio."""
+    """confirmada → em_atendimento; só o profissional dono; grava atendimento_inicio.
+
+    Registra a chamada no painel na mesma transação (SPEC/2026-11-28-painel-de-chamadas.md).
+    """
     consulta = obter_para_transicao(db, consulta_id)
     if consulta.profissional.usuario_id != autor.id:
         raise Proibido("Somente o profissional desta consulta pode chamar o paciente.")
     mudar_status(db, consulta, "em_atendimento", autor)
     consulta.atendimento_inicio = agora_utc()
+    from app.painel import service as painel
+
+    painel.registrar_chamada(db, consulta=consulta, autor=autor)
     db.commit()
     return consulta
 
