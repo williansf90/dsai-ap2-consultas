@@ -18,19 +18,12 @@ services:
       - key: SEED_DEMO
         value: "true"
 
-databases:
-  - name: marcaconsulta-db
-    plan: free
-    region: oregon
-    databaseName: marcaconsulta
-    user: marcaconsulta
-
-cronJobs:
-  - name: lembretes-consulta
+  - type: cron
+    name: lembretes-consulta
     runtime: docker
     schedule: "*/15 * * * *"
     dockerfilePath: ./Dockerfile
-    command: python -m app.lembretes
+    dockerCommand: python -m app.lembretes
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -38,3 +31,10 @@ cronJobs:
           property: connectionString
       - key: APP_TIMEZONE
         value: America/Sao_Paulo
+
+databases:
+  - name: marcaconsulta-db
+    plan: free
+    region: oregon
+    databaseName: marcaconsulta
+    user: marcaconsulta
