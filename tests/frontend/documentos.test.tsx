@@ -8,6 +8,7 @@ import { mockFetch, renderizar } from "./apoio";
 
 const TOKENS = { access_token: "access-1", refresh_token: "refresh-1" };
 const PACIENTE = { id: 2, nome: "Maria Paciente", email: "maria@teste.com", perfil: "paciente" };
+const PROFISSIONAL_PRONTUARIO = { id: 1, nome: "Dr. João Souza", email: "joao@exemplo.com", perfil: "profissional" };
 
 /** Escolhe um arquivo no input (fireEvent.change: mais confiável que userEvent.upload no jsdom). */
 async function escolherArquivo(arquivo: File) {
@@ -186,6 +187,7 @@ function rotasProntuarioComDocumentos(pagina: PaginaDocumentos) {
 }
 
 test("prontuário mostra os documentos autorizados com download", async () => {
+  localStorage.setItem("marcaconsulta.tokens", JSON.stringify(TOKENS));
   URL.createObjectURL = vi.fn(() => "blob:documento");
   URL.revokeObjectURL = vi.fn();
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -196,7 +198,10 @@ test("prontuário mostra os documentos autorizados com download", async () => {
     pagina: 1,
     paginas: 1,
   };
-  mockFetch(...rotasProntuarioComDocumentos(pagina));
+  mockFetch(
+    (url) => (url.endsWith("/auth/eu") ? { corpo: PROFISSIONAL_PRONTUARIO } : undefined),
+    ...rotasProntuarioComDocumentos(pagina),
+  );
   renderizar(<ProntuarioPaciente />, { rota: "/prontuario/pacientes/3", caminho: "/prontuario/pacientes/:pacienteId" });
   expect(await screen.findByText("Hemograma de novembro")).toBeInTheDocument();
   expect(screen.getByText("Exames")).toBeInTheDocument();
@@ -205,8 +210,12 @@ test("prontuário mostra os documentos autorizados com download", async () => {
 });
 
 test("prontuário sem documentos autorizados mostra estado vazio", async () => {
+  localStorage.setItem("marcaconsulta.tokens", JSON.stringify(TOKENS));
   const vazia: PaginaDocumentos = { paciente: { id: 3, nome: "Maria Paciente" }, itens: [], total: 0, pagina: 1, paginas: 1 };
-  mockFetch(...rotasProntuarioComDocumentos(vazia));
+  mockFetch(
+    (url) => (url.endsWith("/auth/eu") ? { corpo: PROFISSIONAL_PRONTUARIO } : undefined),
+    ...rotasProntuarioComDocumentos(vazia),
+  );
   renderizar(<ProntuarioPaciente />, { rota: "/prontuario/pacientes/3", caminho: "/prontuario/pacientes/:pacienteId" });
   expect(await screen.findByText("Nenhum documento disponível para você neste prontuário.")).toBeInTheDocument();
 });

@@ -3,8 +3,10 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ROTULO_STATUS } from "@/features/agendamento/tipos";
 import DocumentosProntuario from "@/features/documentos/DocumentosProntuario";
+import TermosProntuario from "@/features/termos_consentimento/TermosProntuario";
 import { api } from "@/shared/api";
 import { formatarDataHora } from "@/shared/datas";
+import { useAuth } from "@/shared/auth";
 import EstadoVazio from "@/shared/ui/EstadoVazio";
 import Paginacao from "@/shared/ui/Paginacao";
 import Spinner from "@/shared/ui/Spinner";
@@ -53,11 +55,19 @@ function DetalheAtendimento({
 /** Prontuário eletrônico do paciente: linha do tempo do histórico, somente leitura. */
 export default function ProntuarioPaciente() {
   const { pacienteId } = useParams();
+  const { usuario } = useAuth();
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
   const [pagina, setPagina] = useState(1);
   const [abertaId, setAbertaId] = useState<number | null>(null);
 
+  /** Acesso apenas ao próprio prontuário (paciente) ou a qualquer prontuário (profissional). */
+  const ePróprio = usuario?.perfil === "paciente" && String(usuario.id) === pacienteId;
+  const eProfissional = usuario?.perfil === "profissional";
+  const podeVer = Boolean(pacienteId) && (ePróprio || eProfissional);
+
+  // useQuery deve ser chamado antes de qualquer retorno antecipado (Regras de Hooks).
+  // O parâmetro enabled controla se a busca realmente ocorre.
   const { data, isLoading, error } = useQuery({
     queryKey: ["prontuario", pacienteId, inicio, fim, pagina],
     queryFn: () => {
@@ -66,8 +76,19 @@ export default function ProntuarioPaciente() {
       if (fim) params.set("data_fim", fim);
       return api<ProntuarioPagina>(`/prontuario/pacientes/${pacienteId}?${params}`);
     },
-    enabled: Boolean(pacienteId),
+    enabled: podeVer,
   });
+
+  if (!podeVer) {
+    return (
+      <section>
+        <h1>Prontuário do paciente</h1>
+        <p className="erro" role="alert">
+          Você não tem acesso a este prontuário. Pacientes só podem consultar o próprio prontuário.
+        </p>
+      </section>
+    );
+  }
 
   /** Aplica um filtro e volta à primeira página. */
   function aoFiltrar(definir: (valor: string) => void) {
@@ -90,6 +111,7 @@ export default function ProntuarioPaciente() {
       )}
 
       <DocumentosProntuario pacienteId={pacienteId} />
+      <TermosProntuario pacienteId={pacienteId} />
 
       <div className="relatorio-filtros">
         <label className="campo">

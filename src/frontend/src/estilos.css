@@ -383,6 +383,16 @@ th {
   padding: var(--mc-esp-5) var(--mc-esp-4);
 }
 
+/* conteúdo do termo exibido na página pública (via token) */
+.conteudo-termo {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  padding: var(--mc-esp-4);
+  background: var(--mc-superficie);
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio-controle);
+}
+
 /* ---------- 4. UTILITÁRIOS (classes legadas preservadas) ---------- */
 .topo {
   display: flex;
@@ -505,6 +515,22 @@ th {
 .status-faltou {
   background: var(--mc-chip-laranja-bg);
   color: var(--mc-chip-laranja-fg);
+}
+.status-pendente {
+  background: var(--mc-chip-amarelo-bg);
+  color: var(--mc-chip-amarelo-fg);
+}
+.status-aceito {
+  background: var(--mc-chip-verde-bg);
+  color: var(--mc-chip-verde-fg);
+}
+.status-recusado {
+  background: var(--mc-chip-vermelho-bg);
+  color: var(--mc-chip-vermelho-fg);
+}
+.status-expirado {
+  background: var(--mc-chip-cinza-bg);
+  color: var(--mc-chip-cinza-fg);
 }
 .tabela-rolagem {
   overflow-x: auto;

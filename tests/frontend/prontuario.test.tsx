@@ -1,11 +1,53 @@
+import React from "react";
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AgendaProfissional from "@/features/agenda/AgendaProfissional";
 import ProntuarioPaciente from "@/features/prontuario/ProntuarioPaciente";
 import type { ProntuarioPagina } from "@/features/prontuario/tipos";
 import { mockFetch, renderizar } from "./apoio";
+import { useAuth } from "@/shared/auth";
 
 const eu = { id: 1, nome: "Dr. João Souza", unidades: [{ id: 5, nome: "Unidade Centro" }] };
+
+const profissional = {
+  id: 1,
+  nome: "Dr. João Souza",
+  email: "joao@exemplo.com",
+  perfil: "profissional" as const,
+};
+
+const pacientePróprio = {
+  id: 3,
+  nome: "Maria Paciente",
+  email: "maria@exemplo.com",
+  perfil: "paciente" as const,
+};
+
+const pacienteOutro = {
+  id: 99,
+  nome: "Outro Paciente",
+  email: "outro@exemplo.com",
+  perfil: "paciente" as const,
+};
+
+vi.mock("@/shared/auth", () => ({
+  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useAuth: vi.fn(() => ({
+    usuario: profissional,
+    carregando: false,
+    entrar: vi.fn(),
+    sair: vi.fn(),
+  })),
+}));
+
+function autenticarComo(usuario: typeof profissional) {
+  vi.mocked(useAuth).mockReturnValue({
+    usuario,
+    carregando: false,
+    entrar: vi.fn(),
+    sair: vi.fn(),
+  });
+}
 
 const pagina: ProntuarioPagina = {
   paciente: { id: 3, nome: "Maria Paciente", cpf: "12345678901" },
@@ -55,11 +97,31 @@ const detalheAutorizado = {
 };
 
 function rotasProntuario(pag: ProntuarioPagina = pagina) {
+  const termosPagina = {
+    itens: [
+      {
+        id: 10,
+        status: "aceito" as const,
+        categoria: "consentimento",
+        titulo: "Termo de Uso de Imagem",
+        numero_versao: "1.0",
+        data_expiracao: "2026-12-01T10:00:00Z",
+        data_resposta: null,
+        criado_em: "2026-11-25T12:00:00Z",
+      },
+    ],
+    total: 1,
+    pagina: 1,
+    paginas: 1,
+  };
+
   return [
     (url: string) =>
       url.includes("/prontuario/pacientes/3") && url.includes("/consultas/5")
         ? { corpo: detalheAutorizado }
         : undefined,
+    (url: string) =>
+      url.includes("/prontuario/pacientes/3/termos") ? { corpo: termosPagina } : undefined,
     (url: string) => (url.includes("/prontuario/pacientes/3") ? { corpo: pag } : undefined),
     (url: string) =>
       url.includes("/documentos/paciente/3")
@@ -174,4 +236,35 @@ test("agenda profissional tem o atalho Ver prontuário por consulta", async () =
   const quarta = await screen.findByRole("region", { name: "2026-10-07" });
   const atalho = await within(quarta).findByRole("link", { name: "Ver prontuário" });
   expect(atalho).toHaveAttribute("href", "/prontuario/pacientes/2");
+});
+
+test("paciente acessa o próprio prontuário (pacienteId corresponde ao usuário)", async () => {
+  autenticarComo(pacientePróprio);
+  mockFetch(...rotasProntuario());
+  renderizarProntuario();
+  expect(await screen.findByText("Maria Paciente")).toBeInTheDocument();
+  expect(screen.getByText(/CPF 12345678901/)).toBeInTheDocument();
+});
+
+test("paciente não acessa o prontuário de outro paciente (pacienteId diferente do usuário)", async () => {
+  autenticarComo(pacienteOutro);
+  mockFetch(...rotasProntuario());
+  renderizarProntuario();
+  const alerta = await screen.findByRole("alert");
+  expect(alerta).toHaveTextContent(
+    "Você não tem acesso a este prontuário. Pacientes só podem consultar o próprio prontuário.",
+  );
+});
+
+test("paciente não acessa prontuário alheio alterando o parâmetro da URL", async () => {
+  autenticarComo(pacientePróprio);
+  mockFetch(...rotasProntuario());
+  renderizar(<ProntuarioPaciente />, {
+    rota: "/prontuario/pacientes/99",
+    caminho: "/prontuario/pacientes/:pacienteId",
+  });
+  const alerta = await screen.findByRole("alert");
+  expect(alerta).toHaveTextContent(
+    "Você não tem acesso a este prontuário. Pacientes só podem consultar o próprio prontuário.",
+  );
 });

@@ -39,6 +39,17 @@ import RotaProtegida from "@/shared/RotaProtegida";
 import AnamneseForm from "@/features/anamnese/AnamneseForm";
 import AnamneseProfissional from "@/features/anamnese/AnamneseProfissional";
 import DocumentosPaciente from "@/features/documentos/DocumentosPaciente";
+import ListaTermos from "@/features/termos_consentimento/ListaTermos";
+import TermoForm from "@/features/termos_consentimento/TermoForm";
+import Disponibilizar from "@/features/termos_consentimento/Disponibilizar";
+import TermoPublico from "@/features/termos_consentimento/TermoPublico";
+import MinhasSolicitacoes from "@/features/termos_consentimento/MinhasSolicitacoes";
+import { useParams } from "react-router-dom";
+
+function TermoFormEditar() {
+  const { termoId } = useParams<{ termoId?: string }>();
+  return <TermoForm termoId={termoId} />;
+}
 
 export default function App() {
   return (
@@ -57,12 +68,13 @@ export default function App() {
             <Route path="/minhas-consultas/:id/remarcar" element={<Remarcar />} />
             <Route path="/minhas-consultas/:id/anamnese" element={<AnamneseForm />} />
             <Route path="/documentos" element={<DocumentosPaciente />} />
+            <Route path="/minhas-solicitacoes" element={<MinhasSolicitacoes />} />
             <Route path="/notificacoes" element={<CentralNotificacoes />} />
             <Route path="/meus-convenios" element={<MeusConvenios />} />
             <Route path="/espera/inscricoes" element={<MinhasInscricoes />} />
             <Route path="/espera/ofertas" element={<Oportunidades />} />
           </Route>
-          <Route element={<RotaProtegida perfis={["profissional"]} />}>
+          <Route element={<RotaProtegida perfis={["profissional", "paciente"]} />}>
             <Route path="/painel-profissional" element={<MeuPainel />} />
             <Route path="/profissional/agenda" element={<AgendaProfissional />} />
             <Route path="/profissional/disponibilidade" element={<Disponibilidade />} />
@@ -70,6 +82,12 @@ export default function App() {
             <Route path="/meus-repasses" element={<MeusRepasses />} />
             <Route path="/prontuario/pacientes/:pacienteId" element={<ProntuarioPaciente />} />
             <Route path="/profissional/consultas/:consultaId/anamnese" element={<AnamneseProfissional />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["admin", "recepcao", "profissional"]} />}>
+            <Route path="/termos-consentimento" element={<ListaTermos />} />
+            <Route path="/termos-consentimento/cadastrar" element={<TermoForm />} />
+            <Route path="/termos-consentimento/:termoId/editar" element={<TermoFormEditar />} />
+            <Route path="/termos-consentimento/disponibilizar" element={<Disponibilizar />} />
           </Route>
           <Route element={<RotaProtegida perfis={["recepcao", "admin"]} />}>
             <Route path="/recepcao/agendar" element={<AgendarRecepcao />} />
@@ -95,6 +113,7 @@ export default function App() {
         </Route>
         <Route element={<PublicoLayout />}>
           <Route path="/" element={<Landing />} />
+          <Route path="/termo/aceitar/:token" element={<TermoPublico />} />
         </Route>
       </Routes>
     </AuthProvider>
