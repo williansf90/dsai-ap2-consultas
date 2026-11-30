@@ -51,7 +51,10 @@ class ProdutoEstoque(Base):
     __tablename__ = "estoque_produtos"
     __table_args__ = (
         CheckConstraint("estoque_minimo >= 0", name="ck_produtos_estoque_minimo"),
-        CheckConstraint("estoque_maximo >= estoque_minimo", name="ck_produtos_estoque_max_min"),
+        CheckConstraint(
+            "estoque_maximo = 0 OR estoque_maximo >= estoque_minimo",
+            name="ck_produtos_estoque_max_min",
+        ),
         CheckConstraint("ponto_reposicao >= 0", name="ck_produtos_ponto_reposicao"),
         CheckConstraint("fator_conversao > 0", name="ck_produtos_fator_conversao"),
         UniqueConstraint("codigo_interno", name="uq_produtos_codigo_interno"),

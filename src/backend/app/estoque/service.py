@@ -10,7 +10,7 @@ from datetime import date, datetime
 from typing import Optional
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, noload
 
 from app.auditoria.models import RegistroAuditoria
 from app.auditoria.service import registrar as registrar_auditoria
@@ -95,6 +95,7 @@ def _validar_lote_para_consumo(db: Session, lote: Optional[LoteEstoque]) -> Lote
 def _travar_saldo_produto(db: Session, produto_id: int, unidade_id: int) -> SaldoProduto:
     saldo = (
         db.query(SaldoProduto)
+        .options(noload(SaldoProduto.produto), noload(SaldoProduto.unidade))
         .filter(SaldoProduto.produto_id == produto_id, SaldoProduto.unidade_id == unidade_id)
         .with_for_update()
         .first()
@@ -117,6 +118,7 @@ def _travar_saldo_lote(
 ) -> SaldoLote:
     saldo = (
         db.query(SaldoLote)
+        .options(noload(SaldoLote.lote), noload(SaldoLote.unidade))
         .filter(
             SaldoLote.lote_id == lote_id,
             SaldoLote.unidade_id == unidade_id,
@@ -146,7 +148,6 @@ def _aplicar_saldo_produto(
         enums.TipoMovimentacao.ENTRADA_DEVOLUCAO,
         enums.TipoMovimentacao.AJUSTE_POSITIVO,
         enums.TipoMovimentacao.TRANSFERENCIA_ENTRADA,
-        enums.TipoMovimentacao.LIBERACAO_RESERVA,
         enums.TipoMovimentacao.DESBLOQUEIO,
     }
     saidas_disponivel = {
@@ -154,14 +155,19 @@ def _aplicar_saldo_produto(
         enums.TipoMovimentacao.SAIDA_PERDA,
         enums.TipoMovimentacao.AJUSTE_NEGATIVO,
         enums.TipoMovimentacao.TRANSFERENCIA_SAIDA,
-        enums.TipoMovimentacao.RESERVA,
         enums.TipoMovimentacao.DEVOLUCAO_FORNECEDOR,
         enums.TipoMovimentacao.BLOQUEIO,
     }
     transito_saida = {enums.TipoMovimentacao.TRANSFERENCIA_SAIDA}
     transito_entrada = {enums.TipoMovimentacao.TRANSFERENCIA_ENTRADA}
 
-    if tipo in entradas_disponivel:
+    if tipo == enums.TipoMovimentacao.RESERVA:
+        saldo.saldo_disponivel -= quantidade
+        saldo.saldo_reservado += quantidade
+    elif tipo == enums.TipoMovimentacao.LIBERACAO_RESERVA:
+        saldo.saldo_disponivel += quantidade
+        saldo.saldo_reservado -= quantidade
+    elif tipo in entradas_disponivel:
         saldo.saldo_disponivel += quantidade
     elif tipo in saidas_disponivel:
         saldo.saldo_disponivel -= quantidade
@@ -415,6 +421,21 @@ def criar_produto(
         criado_por_id=usuario_id,
     )
     db.add(produto)
+    db.flush()
+
+    # Cria saldo zerado para o produto em todas as unidades existentes,
+    # de modo que consultas de saldo abaixo do mínimo enxergam produtos sem movimentações.
+    unidades = db.scalars(select(Unidade.id)).all()
+    for unidade_id in unidades:
+        db.add(
+            SaldoProduto(
+                produto_id=produto.id,
+                unidade_id=unidade_id,
+                saldo_disponivel=0,
+                saldo_reservado=0,
+                saldo_em_transito=0,
+            )
+        )
     db.flush()
     _auditar(
         db,
@@ -826,12 +847,18 @@ def consumo_fefo(
 
     lotes = (
         db.query(LoteEstoque)
+        .options(
+            noload(LoteEstoque.produto),
+            noload(LoteEstoque.fornecedor),
+            noload(LoteEstoque.unidade),
+            noload(LoteEstoque.local),
+        )
         .filter(
             LoteEstoque.produto_id == produto_id,
             LoteEstoque.unidade_id == unidade_id,
             LoteEstoque.status == enums.StatusLote.ATIVO,
         )
-        .order_by(LoteEstoque.data_validade.nullslast().asc(), LoteEstoque.id.asc())
+        .order_by(LoteEstoque.data_validade.asc().nullslast(), LoteEstoque.id.asc())
         .with_for_update()
         .all()
     )

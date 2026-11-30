@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # ---------------- Categorias ----------------
@@ -47,6 +47,14 @@ class ProdutoEstoqueIn(BaseModel):
     armazenamento_especial: bool = Field(default=False)
     observacoes: str = Field(default="")
 
+    @model_validator(mode="after")
+    def _validar_limites_estoque(self) -> "ProdutoEstoqueIn":
+        if self.estoque_maximo != 0 and self.estoque_maximo < self.estoque_minimo:
+            raise ValueError(
+                "estoque_maximo deve ser zero (sem limite) ou maior ou igual a estoque_minimo."
+            )
+        return self
+
 
 class ProdutoEstoqueEdicao(BaseModel):
     codigo_interno: Optional[str] = Field(default=None, min_length=1, max_length=50)
@@ -66,6 +74,19 @@ class ProdutoEstoqueEdicao(BaseModel):
     controle_validade: Optional[bool] = None
     armazenamento_especial: Optional[bool] = None
     observacoes: Optional[str] = Field(default=None, max_length=2000)
+
+    @model_validator(mode="after")
+    def _validar_limites_estoque(self) -> "ProdutoEstoqueEdicao":
+        if (
+            self.estoque_minimo is not None
+            and self.estoque_maximo is not None
+            and self.estoque_maximo != 0
+            and self.estoque_maximo < self.estoque_minimo
+        ):
+            raise ValueError(
+                "estoque_maximo deve ser zero (sem limite) ou maior ou igual a estoque_minimo."
+            )
+        return self
 
 
 class ProdutoEstoqueOut(BaseModel):

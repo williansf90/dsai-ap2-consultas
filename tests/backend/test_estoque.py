@@ -97,18 +97,18 @@ def test_criar_produto(db):
 
 
 def test_nao_permite_codigo_interno_duplicado(db):
-    _criar_produto(db, "A", codigo="UNICO")
+    _criar_produto(db, "Produto A", codigo="UNICO")
     with pytest.raises(Conflito):
-        _criar_produto(db, "B", codigo="UNICO")
+        _criar_produto(db, "Produto B", codigo="UNICO")
 
 
 def test_nao_permite_codigo_barras_duplicado(db):
-    p1 = _criar_produto(db, "B", codigo="X2", codigo_barras="123456789")
+    p1 = _criar_produto(db, "Produto B", codigo="X2", codigo_barras="123456789")
     service.editar_produto(
         db, p1.id, ProdutoEstoqueEdicao(codigo_barras="123456789"), _admin(db).id, "admin"
     )
     with pytest.raises(Conflito):
-        _criar_produto(db, "C", codigo="X3", codigo_barras="123456789")
+        _criar_produto(db, "Produto C", codigo="X3", codigo_barras="123456789")
 
 
 def test_editar_produto(db):
@@ -124,6 +124,102 @@ def test_desativar_produto(db):
     produto = _criar_produto(db, "Para Desativar")
     desativado = service.desativar_produto(db, produto.id, _admin(db).id, "admin")
     assert desativado.ativo is False
+
+
+def test_estoque_maximo_zero_permitido_com_minimo_positivo(db):
+    produto = service.criar_produto(
+        db,
+        ProdutoEstoqueIn(
+            codigo_interno="MAXZERO",
+            nome="Sem limite max",
+            unidade_medida="un",
+            unidade_compra="un",
+            estoque_minimo=10,
+            estoque_maximo=0,
+        ),
+        _admin(db).id,
+        "admin",
+    )
+    assert produto.estoque_maximo == 0
+    assert produto.estoque_minimo == 10
+
+
+def test_estoque_maximo_maior_que_minimo_permitido(db):
+    produto = service.criar_produto(
+        db,
+        ProdutoEstoqueIn(
+            codigo_interno="MAXMAIOR",
+            nome="Max maior que min",
+            unidade_medida="un",
+            unidade_compra="un",
+            estoque_minimo=5,
+            estoque_maximo=20,
+        ),
+        _admin(db).id,
+        "admin",
+    )
+    assert produto.estoque_maximo == 20
+    assert produto.estoque_minimo == 5
+
+
+def test_estoque_maximo_igual_ao_minimo_permitido(db):
+    produto = service.criar_produto(
+        db,
+        ProdutoEstoqueIn(
+            codigo_interno="MAXIGUAL",
+            nome="Max igual min",
+            unidade_medida="un",
+            unidade_compra="un",
+            estoque_minimo=10,
+            estoque_maximo=10,
+        ),
+        _admin(db).id,
+        "admin",
+    )
+    assert produto.estoque_maximo == 10
+    assert produto.estoque_minimo == 10
+
+
+def test_estoque_maximo_positivo_menor_que_minimo_recusado(db):
+    with pytest.raises(Exception):
+        service.criar_produto(
+            db,
+            ProdutoEstoqueIn(
+                codigo_interno="MAXMENOR",
+                nome="Max menor que min",
+                unidade_medida="un",
+                unidade_compra="un",
+                estoque_minimo=10,
+                estoque_maximo=5,
+            ),
+            _admin(db).id,
+            "admin",
+        )
+
+
+def test_alterar_limites_produto_existente(db):
+    produto = _criar_produto(db, "Para Alterar Limites", estoque_minimo=5)
+    atualizado = service.editar_produto(
+        db,
+        produto.id,
+        ProdutoEstoqueEdicao(estoque_minimo=2, estoque_maximo=0),
+        _admin(db).id,
+        "admin",
+    )
+    assert atualizado.estoque_minimo == 2
+    assert atualizado.estoque_maximo == 0
+
+
+def test_alterar_limites_produto_existente_invalido_recusado(db):
+    produto = _criar_produto(db, "Para Alterar Limites Invalido", estoque_minimo=5)
+    with pytest.raises(Exception):
+        service.editar_produto(
+            db,
+            produto.id,
+            ProdutoEstoqueEdicao(estoque_minimo=10, estoque_maximo=3),
+            _admin(db).id,
+            "admin",
+        )
 
 
 def test_listar_produtos_busca(db):
@@ -166,11 +262,11 @@ def test_criar_e_editar_fornecedor(db):
 
 def test_fornecedor_cnpj_duplicado_e_recusado(db):
     service.criar_fornecedor(
-        db, FornecedorEstoqueIn(razao_social="A", cnpj="11.222.333/0001-44"), _admin(db).id, "admin"
+        db, FornecedorEstoqueIn(razao_social="Fornecedor A", cnpj="11.222.333/0001-44"), _admin(db).id, "admin"
     )
     with pytest.raises(Conflito):
         service.criar_fornecedor(
-            db, FornecedorEstoqueIn(razao_social="B", cnpj="11.222.333/0001-44"), _admin(db).id, "admin"
+            db, FornecedorEstoqueIn(razao_social="Fornecedor B", cnpj="11.222.333/0001-44"), _admin(db).id, "admin"
         )
 
 
