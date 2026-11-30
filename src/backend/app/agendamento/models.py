@@ -8,6 +8,7 @@ from app.clinicas.models import Profissional, TipoConsulta, Unidade
 from app.convenios.models import Carteirinha, Pagamento
 from app.core.db import Base
 from app.painel.models import SenhaAtendimento
+from app.recorrencia.models import SerieRecorrente
 from app.salas.models import Sala
 
 STATUS = (
@@ -84,6 +85,11 @@ class Consulta(Base):
     senha: Mapped[SenhaAtendimento | None] = relationship(uselist=False, lazy="joined")
     pagamento: Mapped[Pagamento | None] = relationship(back_populates="consulta", lazy="joined")
     carteirinha: Mapped[Carteirinha | None] = relationship(lazy="joined")
+    # série recorrente (opcional): consulta gerada a partir de uma serie_recorrentes
+    serie_id: Mapped[int | None] = mapped_column(
+        ForeignKey("series_recorrentes.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    serie: Mapped["SerieRecorrente | None"] = relationship(lazy="joined")
 
 
 class HistoricoStatus(Base):
