@@ -31,6 +31,8 @@ import RepassesAdmin from "@/features/repasses/RepassesAdmin";
 import MeusRepasses from "@/features/repasses/MeusRepasses";
 import ProntuarioPaciente from "@/features/prontuario/ProntuarioPaciente";
 import Salas from "@/features/salas/Salas";
+import Recorrencia from "@/features/recorrencia/Recorrencia";
+import SerieDetalhe from "@/features/recorrencia/SerieDetalhe";
 import PainelChamadas from "@/features/painel/PainelChamadas";
 import CentralNotificacoes from "@/features/notificacoes/CentralNotificacoes";
 import { AuthProvider } from "@/shared/auth";
@@ -88,6 +90,10 @@ export default function App() {
             <Route path="/termos-consentimento/cadastrar" element={<TermoForm />} />
             <Route path="/termos-consentimento/:termoId/editar" element={<TermoFormEditar />} />
             <Route path="/termos-consentimento/disponibilizar" element={<Disponibilizar />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["recepcao", "admin", "profissional"]} />}>
+            <Route path="/recepcao/recorrencia" element={<Recorrencia />} />
+            <Route path="/recorrencia/series/:serieId" element={<SerieDetalhe />} />
           </Route>
           <Route element={<RotaProtegida perfis={["recepcao", "admin"]} />}>
             <Route path="/recepcao/agendar" element={<AgendarRecepcao />} />

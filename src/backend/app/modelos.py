@@ -12,6 +12,7 @@ from app.clinicas import models as clinicas_models  # noqa: F401
 from app.convenios import models as convenios_models  # noqa: F401
 from app.documentos import models as documentos_models  # noqa: F401
 from app.notificacoes import models as notificacoes_models  # noqa: F401
+from app.recorrencia import models as recorrencia_models  # noqa: F401
 from app.termos_consentimento import models as termos_consentimento_models  # noqa: F401
 from app.painel import models as painel_models  # noqa: F401
 from app.repasses import models as repasses_models  # noqa: F401
