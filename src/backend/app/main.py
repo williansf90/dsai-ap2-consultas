@@ -53,7 +53,6 @@ ROUTERS = (
     relatorios_router,
     painel_profissional_router,
     prontuario_router,
-    recorrencia_router,
     repasses_router,
     salas_router,
     termos_consentimento_router,
@@ -107,6 +106,7 @@ def criar_app(pasta_estaticos: Path = PASTA_ESTATICOS) -> FastAPI:
     app.add_exception_handler(ErroDominio, tratar_erro_dominio)
     for router in ROUTERS:
         app.include_router(router, prefix="/api")
+    app.include_router(recorrencia_router, prefix="/api/recorrencia")
     if (pasta_estaticos / "index.html").is_file():
         servir_frontend(app, pasta_estaticos)
 
