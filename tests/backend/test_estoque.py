@@ -11,6 +11,7 @@ from app.estoque.enums import (
     StatusRequisicao,
     TipoMovimentacao,
 )
+from app.auditoria.models import RegistroAuditoria
 from app.estoque.models import (
     CategoriaEstoque,
     FornecedorEstoque,
@@ -19,7 +20,6 @@ from app.estoque.models import (
     PedidoCompra,
     ProdutoEstoque,
     RequisicaoCompra,
-    RegistroAuditoria,
     SaldoProduto,
 )
 from app.estoque.schemas import (

@@ -26,6 +26,7 @@ from app.estoque.models import (
     InventarioItem,
     KitEstoque,
     KitItem,
+    LocalArmazenamento,
     LoteEstoque,
     MovimentacaoEstoque,
     PedidoCompra,
