@@ -54,11 +54,9 @@ class SerieRecorrente(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    paciente_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)
-    profissional_id: Mapped[int] = mapped_column(
-        ForeignKey("profissionais.id"), index=True
-    )
-    unidade_id: Mapped[int] = mapped_column(ForeignKey("unidades.id"), index=True)
+    paciente_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
+    profissional_id: Mapped[int] = mapped_column(ForeignKey("profissionais.id"))
+    unidade_id: Mapped[int] = mapped_column(ForeignKey("unidades.id"))
     tipo_consulta_id: Mapped[int] = mapped_column(ForeignKey("tipos_consulta.id"))
     sala_id: Mapped[int | None] = mapped_column(
         ForeignKey("salas.id", ondelete="SET NULL"), nullable=True, index=True
