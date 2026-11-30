@@ -315,3 +315,190 @@ def test_paciente_nao_pode_editar_serie(client, c):
         headers=auth(c["paciente"]),
     )
     assert r.status_code == 403
+
+
+# ---------- edição de ocorrência individual - conflitos ----------
+
+def test_editar_ocorrencia_sem_conflito(client, db, c):
+    """Edição para horário livre deve ser permitida."""
+    r = criar_serie(client, c)
+    ocorrencia_id = r.json()["ocorrencias"][0]["id"]
+    novo_inicio = local("2026-10-19 10:00")
+    r = client.patch(
+        f"/api/recorrencia/ocorrencias/{ocorrencia_id}",
+        json={"inicio": novo_inicio.isoformat()},
+        headers=auth(c["recepcao"]),
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "marcada"
+
+
+def test_editar_ocorrencia_conflito_outra_ocorrencia(client, db, c):
+    """Edição para horário de outra ocorrência da série deve falhar com 409."""
+    r = criar_serie(client, c)
+    ocorrencia_id = r.json()["ocorrencias"][0]["id"]
+    novo_inicio = local("2026-10-19 09:00")
+    r = client.patch(
+        f"/api/recorrencia/ocorrencias/{ocorrencia_id}",
+        json={"inicio": novo_inicio.isoformat()},
+        headers=auth(c["recepcao"]),
+    )
+    assert r.status_code == 409, r.text
+
+
+def test_editar_ocorrencia_conflito_outra_consulta(client, db, c):
+    """Edição para horário ocupado por consulta de outro paciente deve falhar com 409."""
+    r = criar_serie(client, c)
+    ocorrencia_id = r.json()["ocorrencias"][0]["id"]
+    outro_paciente = criar_usuario(db, nome="Outro Paciente")
+    criar_consulta(
+        db, outro_paciente, c["prof"], c["centro"], c["tipo"],
+        local("2026-10-12 10:00"),
+    )
+    novo_inicio = local("2026-10-12 10:00")
+    r = client.patch(
+        f"/api/recorrencia/ocorrencias/{ocorrencia_id}",
+        json={"inicio": novo_inicio.isoformat()},
+        headers=auth(c["recepcao"]),
+    )
+    assert r.status_code == 409, r.text
+
+
+def test_editar_ocorrencia_sobreposicao_parcial(client, db, c):
+    """Sobreposição parcial de intervalos deve ser detectada como conflito."""
+    r = criar_serie(client, c)
+    ocorrencia_id = r.json()["ocorrencias"][0]["id"]
+    criar_consulta(
+        db, c["paciente"], c["prof"], c["centro"], c["tipo"],
+        local("2026-10-12 09:20"),
+    )
+    novo_inicio = local("2026-10-12 09:10")
+    novo_fim = local("2026-10-12 09:40")
+    r = client.patch(
+        f"/api/recorrencia/ocorrencias/{ocorrencia_id}",
+        json={"inicio": novo_inicio.isoformat(), "fim": novo_fim.isoformat()},
+        headers=auth(c["recepcao"]),
+    )
+    assert r.status_code == 409, r.text
+
+
+def test_editar_ocorrencia_mesmo_horario_sucesso(client, db, c):
+    """Edição mantendo o mesmo horário deve ser permitida (sem auto-conflito)."""
+    r = criar_serie(client, c)
+    ocorrencia_id = r.json()["ocorrencias"][0]["id"]
+    mesmo_inicio = local("2026-10-12 09:00")
+    r = client.patch(
+        f"/api/recorrencia/ocorrencias/{ocorrencia_id}",
+        json={"inicio": mesmo_inicio.isoformat()},
+        headers=auth(c["recepcao"]),
+    )
+    assert r.status_code == 200, r.text
+
+
+def test_editar_ocorrencia_conflito_rollback(client, db, c):
+    """Conflito na edição deve fazer rollback (nenhuma mudança persistida)."""
+    r = criar_serie(client, c)
+    ocorrencia_id = r.json()["ocorrencias"][0]["id"]
+    inicio_original = r.json()["ocorrencias"][0]["inicio"]
+    criar_consulta(
+        db, c["paciente"], c["prof"], c["centro"], c["tipo"],
+        local("2026-10-19 09:00"),
+    )
+    novo_inicio = local("2026-10-19 09:00")
+    r = client.patch(
+        f"/api/recorrencia/ocorrencias/{ocorrencia_id}",
+        json={"inicio": novo_inicio.isoformat()},
+        headers=auth(c["recepcao"]),
+    )
+    assert r.status_code == 409
+    from app.agendamento.models import Consulta
+    consulta = db.get(Consulta, ocorrencia_id)
+    assert consulta.inicio.isoformat() == inicio_original
+
+
+# ---------- histórico de status ----------
+
+def test_historico_status_por_consulta(client, db, c):
+    """Cada consulta da série deve ter seu próprio registro de HistoricoStatus."""
+    from app.agendamento.models import HistoricoStatus
+    r = criar_serie(client, c)
+    assert r.status_code == 201, r.text
+    corpo = r.json()
+    assert len(corpo["ocorrencias"]) == 3
+    for oc in corpo["ocorrencias"]:
+        hist = db.query(HistoricoStatus).filter(HistoricoStatus.consulta_id == oc["id"]).first()
+        assert hist is not None
+        assert hist.para_status == "marcada"
+        assert hist.de_status is None
+
+
+def test_criar_serie_com_conflito_sem_historico_orfao(client, db, c):
+    """Conflito na criação não deve deixar registros de HistoricoStatus."""
+    from app.agendamento.models import HistoricoStatus, SerieRecorrente
+    criar_consulta(
+        db, c["paciente"], c["prof"], c["centro"], c["tipo"],
+        local("2026-10-12 09:00"),
+    )
+    r = criar_serie(client, c)
+    assert r.status_code == 409
+    assert db.query(SerieRecorrente).count() == 0
+    assert db.query(HistoricoStatus).count() == 0
+
+
+# ---------- forma de pagamento ----------
+
+def test_forma_pagamento_particular(client, db, c):
+    """Consultas de série por padrão são particulares."""
+    r = criar_serie(client, c)
+    assert r.status_code == 201, r.text
+    corpo = r.json()
+    for oc in corpo["ocorrencias"]:
+        assert oc["forma_pagamento"] == "particular"
+        assert oc["carteirinha_id"] is None
+
+
+def _criar_carteirinha_teste(db, paciente, unidade, profissional):
+    """Cria convênio, plano e carteirinha para teste de pagamento por convenio."""
+    from app.convenios.models import Convenio, PlanoConvenio, Carteirinha
+    from app.convenios.models import convenio_unidade, profissional_convenio
+    from datetime import date
+
+    convenio = Convenio(
+        nome="Convênio Teste", nome_busca="convenio-teste", codigo_ans="123456", ativo=True,
+    )
+    db.add(convenio)
+    db.flush()
+
+    plano = PlanoConvenio(
+        convenio_id=convenio.id, nome="Plano Básico", nome_busca="plano-basico", ativo=True,
+    )
+    db.add(plano)
+    db.flush()
+
+    carteirinha = Carteirinha(
+        paciente_id=paciente.id, convenio_id=convenio.id, plano_id=plano.id,
+        numero="123456", validade=date(2027, 12, 31), ativa=True,
+    )
+    db.add(carteirinha)
+    db.flush()
+
+    db.execute(convenio_unidade.insert().values(convenio_id=convenio.id, unidade_id=unidade.id))
+    db.execute(profissional_convenio.insert().values(profissional_id=profissional.id, convenio_id=convenio.id))
+    db.commit()
+
+    return carteirinha
+
+
+def test_forma_pagamento_convenio(client, db, c):
+    """Consultas de série podem ser por convênio quando carteirinha é válida."""
+    carteirinha = _criar_carteirinha_teste(db, c["paciente"], c["centro"], c["prof"])
+    r = criar_serie(
+        client, c,
+        forma_pagamento="convenio",
+        carteirinha_id=carteirinha.id,
+    )
+    assert r.status_code == 201, r.text
+    corpo = r.json()
+    for oc in corpo["ocorrencias"]:
+        assert oc["forma_pagamento"] == "convenio"
+        assert oc["carteirinha_id"] == carteirinha.id

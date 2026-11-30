@@ -21,6 +21,8 @@ class SerieRecorrenteCreate(BaseModel):
     quantidade_sessoes: Optional[int] = None
     data_final: Optional[date] = None
     observacao: Optional[str] = None
+    forma_pagamento: str = "particular"  # 'particular' ou 'convenio'
+    carteirinha_id: Optional[int] = None  # obrigatório quando forma_pagamento = 'convenio'
 
     @field_validator("periodicidade")
     @classmethod
@@ -50,6 +52,16 @@ class SerieRecorrenteCreate(BaseModel):
             raise ValueError("Quantidade de sessões deve ser ao menos 1.")
         return v
 
+    @field_validator("carteirinha_id")
+    @classmethod
+    def _validar_carteirinha_id(cls, v: Optional[int], info) -> Optional[int]:
+        forma_pagamento = info.data.get("forma_pagamento")
+        if forma_pagamento == "convenio" and v is None:
+            raise ValueError("Carteirinha é obrigatória quando forma de pagamento é convênio.")
+        if forma_pagamento == "particular" and v is not None:
+            raise ValueError("Carteirinha só deve ser informada para convênio.")
+        return v
+
 
 class OcorrenciaResumo(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -59,6 +71,8 @@ class OcorrenciaResumo(BaseModel):
     fim: datetime
     status: str
     numero_sessao: int
+    forma_pagamento: str
+    carteirinha_id: Optional[int] = None
 
 
 class SerieRecorrenteList(BaseModel):

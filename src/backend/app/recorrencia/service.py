@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.agenda.service import carregar_dados_agenda, gerar_horarios, consultas_ativas_entre
 from app.agendamento.models import STATUS_ATIVOS, Consulta, HistoricoStatus
 from app.agendamento.service import (
-    mudar_status, _estornar_pagamento, obter_para_transicao, _commit,
+    mudar_status, _estornar_pagamento, obter_para_transicao, _commit, _carteirinha_valida,
 )
 from app.auditoria.service import registrar as registrar_auditoria
 from app.auth.models import Usuario
@@ -118,6 +118,7 @@ def _validar_conflitos_ocorrencia(
     fim: datetime,
     data_oc: date,
     unidade: Unidade,
+    excluir_consulta_id: int | None = None,
 ) -> str | None:
     """Retorna motivo do conflito ou None se o horário estiver livre."""
     # Unidade funciona neste dia da semana?
@@ -140,14 +141,19 @@ def _validar_conflitos_ocorrencia(
         return "Fora do horário de expediente da unidade."
     # Profissional tem grade para este dia?
     dados = carregar_dados_agenda(db, [profissional.id], data_oc, data_oc)[profissional.id]
-    if not any(
+    tem_grade = any(
         h.inicio == inicio and h.unidade_id == unidade_id
         for h in gerar_horarios(dados, (fim - inicio).seconds // 60, data_oc, data_oc, agora_utc())
-    ):
-        # Verificar se é bloqueio ou consulta ativa que ocupa
-        ocupados = consultas_ativas_entre(db, profissional.id, inicio, fim)
-        if ocupados:
-            return "Profissional já tem consulta neste horário."
+    )
+
+    # Sempre verificar consultas ativas que conflitam (inclusive quando há grade)
+    ocupados = consultas_ativas_entre(db, profissional.id, inicio, fim)
+    if excluir_consulta_id is not None:
+        ocupados = [o for o in ocupados if o.id != excluir_consulta_id]
+    if ocupados:
+        return "Profissional já tem consulta neste horário."
+
+    if not tem_grade:
         # Verificar bloqueios
         from app.agenda.models import Bloqueio
         bloqueio = db.scalar(
@@ -162,13 +168,16 @@ def _validar_conflitos_ocorrencia(
         return "Fora da grade de atendimento do profissional."
     # Sala disponível
     if sala_id is not None:
+        sala_filtros = [
+            Consulta.sala_id == sala_id,
+            Consulta.status.in_(STATUS_ATIVOS),
+            Consulta.inicio < fim,
+            Consulta.fim > inicio,
+        ]
+        if excluir_consulta_id is not None:
+            sala_filtros.append(Consulta.id != excluir_consulta_id)
         sala_ocupada = db.scalar(
-            select(Consulta.id).where(
-                Consulta.sala_id == sala_id,
-                Consulta.status.in_(STATUS_ATIVOS),
-                Consulta.inicio < fim,
-                Consulta.fim > inicio,
-            )
+            select(Consulta.id).where(*sala_filtros)
         )
         if sala_ocupada is not None:
             return "Sala já está ocupada neste horário."
@@ -345,6 +354,20 @@ def criar_serie(db: Session, usuario: Usuario, dados) -> tuple[SerieRecorrente, 
             total_conflitos=len(conflitos),
         )
 
+    # ---------- forma de pagamento ----------
+    forma_pagamento = dados.forma_pagamento
+    carteirinha = None
+    preco_centavos = tipo.preco_centavos
+    if forma_pagamento == "convenio":
+        primeiro_inicio = _montar_inicio_fim(datas[0], dados.horario, duracao)[0]
+        carteirinha = _carteirinha_valida(db, paciente, dados.carteirinha_id, primeiro_inicio, profissional, dados.unidade_id)
+        preco_centavos = 0
+    elif forma_pagamento == "particular":
+        carteirinha = None
+        preco_centavos = tipo.preco_centavos
+    else:
+        raise RegraViolada("Forma de pagamento inválida. Use particular ou convenio.")
+
     # ---------- criar série e ocorrências (tudo ou nada) ----------
     serie = SerieRecorrente(
         paciente_id=paciente.id,
@@ -386,8 +409,9 @@ def criar_serie(db: Session, usuario: Usuario, dados) -> tuple[SerieRecorrente, 
             inicio=inicio,
             fim=fim,
             status="marcada",
-            forma_pagamento="particular",
-            preco_centavos=tipo.preco_centavos,
+            forma_pagamento=forma_pagamento,
+            preco_centavos=preco_centavos,
+            carteirinha_id=carteirinha.id if carteirinha is not None else None,
             remarcacoes=0,
             consulta_origem_id=None,
             criado_por_id=usuario.id,
@@ -399,11 +423,13 @@ def criar_serie(db: Session, usuario: Usuario, dados) -> tuple[SerieRecorrente, 
             salas.registrar_alocacao(db, consulta=consulta, usuario=usuario)
         consultas_criadas.append(consulta)
 
-    db.add(HistoricoStatus(
-        consulta_id=consultas_criadas[0].id if consultas_criadas else 0,
-        de_status=None, para_status="marcada",
-        usuario_id=usuario.id, em=agora_utc(),
-    ))
+    # Histórico de status para cada consulta criada (não apenas a primeira)
+    for consulta in consultas_criadas:
+        db.add(HistoricoStatus(
+            consulta_id=consulta.id,
+            de_status=None, para_status="marcada",
+            usuario_id=usuario.id, em=agora_utc(),
+        ))
 
     # Notificações (uma por consulta criada)
     for consulta in consultas_criadas:
@@ -540,6 +566,8 @@ def obter_serie(db: Session, usuario: Usuario, serie_id: int) -> dict:
                 "fim": c.fim,
                 "status": c.status,
                 "numero_sessao": idx + 1,
+                "forma_pagamento": c.forma_pagamento,
+                "carteirinha_id": c.carteirinha_id,
                 "sala": {"id": c.sala.id, "nome": c.sala.nome, "codigo": c.sala.codigo} if c.sala else None,
             }
             for idx, c in enumerate(ocorrencias)
@@ -759,14 +787,16 @@ def editar_ocorrencia(db: Session, usuario: Usuario, consulta_id: int, dados) ->
 
     alvo = obter_para_transicao(db, consulta_id)
     inicio_antigo = alvo.inicio
+    novo_inicio = alvo.inicio
+    novo_fim = alvo.fim
     alterado = False
     if dados.inicio is not None:
-        if alvo.inicio.tzinfo is None:
+        if dados.inicio.tzinfo is None:
             raise RegraViolada("Horário sem fuso.")
-        alvo.inicio = dados.inicio
+        novo_inicio = dados.inicio
         alterado = True
     if dados.fim is not None:
-        alvo.fim = dados.fim
+        novo_fim = dados.fim
         alterado = True
     if dados.observacao is not None:
         alvo.observacao = dados.observacao
@@ -774,6 +804,31 @@ def editar_ocorrencia(db: Session, usuario: Usuario, consulta_id: int, dados) ->
 
     if not alterado:
         raise RegraViolada("Nenhum campo para alterar foi informado.")
+
+    # Validar conflitos quando o horário muda
+    if dados.inicio is not None or dados.fim is not None:
+        if novo_inicio >= novo_fim:
+            raise RegraViolada("O horário de início deve ser anterior ao de fim.")
+        data_oc = novo_inicio.astimezone(FUSO_LOCAL).date()
+        motivo = _validar_conflitos_ocorrencia(
+            db, serie.profissional, serie.unidade_id,
+            alvo.sala_id, novo_inicio, novo_fim, data_oc, serie.unidade,
+            excluir_consulta_id=consulta_id,
+        )
+        if motivo:
+            raise Conflito(
+                f"Não foi possível remarcar a ocorrência: {motivo}.",
+                ocorrencias_conflitantes=[{
+                    "numero_sessao": 1,
+                    "data": data_oc.isoformat(),
+                    "horario": novo_inicio.astimezone(FUSO_LOCAL).strftime("%H:%M"),
+                    "motivo": motivo,
+                }],
+                total_ocorrencias=1,
+                total_conflitos=1,
+            )
+        alvo.inicio = novo_inicio
+        alvo.fim = novo_fim
 
     db.flush()
     if alterado and (dados.inicio is not None or dados.fim is not None):
