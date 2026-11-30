@@ -119,6 +119,7 @@ def _validar_conflitos_ocorrencia(
     data_oc: date,
     unidade: Unidade,
     excluir_consulta_id: int | None = None,
+    excluir_horario: tuple[datetime, datetime] | None = None,
 ) -> str | None:
     """Retorna motivo do conflito ou None se o horário estiver livre."""
     # Unidade funciona neste dia da semana?
@@ -141,6 +142,10 @@ def _validar_conflitos_ocorrencia(
         return "Fora do horário de expediente da unidade."
     # Profissional tem grade para este dia?
     dados = carregar_dados_agenda(db, [profissional.id], data_oc, data_oc)[profissional.id]
+    # Ao remarcar uma ocorrência, o próprio horário original dela será
+    # liberado, portanto não deve ser tratado como ocupado na grade.
+    if excluir_horario is not None:
+        dados.ocupados = [o for o in dados.ocupados if o != excluir_horario]
     tem_grade = any(
         h.inicio == inicio and h.unidade_id == unidade_id
         for h in gerar_horarios(dados, (fim - inicio).seconds // 60, data_oc, data_oc, agora_utc())
@@ -190,7 +195,7 @@ def _unidades_autorizadas(db: Session, usuario: Usuario) -> list[int] | None:
     """IDs das unidades que o usuário pode acessar. None = admin (todas)."""
     if usuario.perfil == "admin":
         return None
-    if usuario.perfil == "recepcion":
+    if usuario.perfil == "recepcao":
         return list(
             db.scalars(
                 select(recepcao_unidade.c.unidade_id).where(
@@ -556,6 +561,7 @@ def obter_serie(db: Session, usuario: Usuario, serie_id: int) -> dict:
         "duracao_min": serie.duracao_min,
         "observacao": serie.observacao,
         "ativa": serie.ativa,
+        "total_ocorrencias": len(ocorrencias),
         "criado_por_id": serie.criado_por_id,
         "criado_em": serie.criado_em,
         "atualizado_em": serie.atualizado_em,
@@ -793,11 +799,17 @@ def editar_ocorrencia(db: Session, usuario: Usuario, consulta_id: int, dados) ->
     if dados.inicio is not None:
         if dados.inicio.tzinfo is None:
             raise RegraViolada("Horário sem fuso.")
-        novo_inicio = dados.inicio
+        novo_inicio = dados.inicio.astimezone(timezone.utc)
         alterado = True
     if dados.fim is not None:
-        novo_fim = dados.fim
+        novo_fim = dados.fim.astimezone(timezone.utc)
         alterado = True
+    # Preservar a duração original quando apenas o início é remarcado.
+    # Ambos os valores já estão em UTC (novo_inicio convertido acima,
+    # alvo.inicio/alvo.fim vêm do banco), então a comparação e o cálculo
+    # de duração são consistentes.
+    if dados.inicio is not None and dados.fim is None:
+        novo_fim = novo_inicio + (alvo.fim - alvo.inicio)
     if dados.observacao is not None:
         alvo.observacao = dados.observacao
         alterado = True
@@ -814,6 +826,7 @@ def editar_ocorrencia(db: Session, usuario: Usuario, consulta_id: int, dados) ->
             db, serie.profissional, serie.unidade_id,
             alvo.sala_id, novo_inicio, novo_fim, data_oc, serie.unidade,
             excluir_consulta_id=consulta_id,
+            excluir_horario=(alvo.inicio, alvo.fim),
         )
         if motivo:
             raise Conflito(

@@ -35,9 +35,11 @@ class SerieRecorrenteCreate(BaseModel):
     @field_validator("dias_semana")
     @classmethod
     def _validar_dias_semana(cls, v: Optional[list[int]], info) -> Optional[list[int]]:
-        if v is None:
-            return v
         periodicidade = info.data.get("periodicidade")
+        if v is None:
+            if periodicidade in ("semanal", "quinzenal"):
+                raise ValueError("Dias da semana são obrigatórios para periodicidade semanal ou quinzenal.")
+            return v
         if periodicidade in ("semanal", "quinzenal") and (not v or len(v) == 0):
             raise ValueError("Dias da semana são obrigatórios para periodicidade semanal ou quinzenal.")
         for d in v:
@@ -118,6 +120,7 @@ class SerieRecorrenteOut(BaseModel):
     duracao_min: int
     observacao: Optional[str] = None
     ativa: bool
+    total_ocorrencias: int = 0
     criado_por_id: int
     criado_em: datetime
     atualizado_em: datetime

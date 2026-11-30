@@ -30,12 +30,20 @@ def c(db):
     prof = criar_profissional(db, especialidades=[esp], unidades=[centro])
     for d in range(5):
         criar_faixa(db, prof, centro, dia_semana=d, inicio="08:00", fim="18:00")
+    paciente = criar_usuario(db, nome="Maria Paciente")
+    recepcao = criar_usuario(db, "recepcao", nome="Recepção Teste")
+    from app.atendimento.models import recepcao_unidade
+
+    db.execute(
+        recepcao_unidade.insert().values(usuario_id=recepcao.id, unidade_id=centro.id)
+    )
+    db.commit()
     return {
         "prof": prof,
         "centro": centro,
         "tipo": esp.tipos[0],
-        "paciente": criar_usuario(db, nome="Maria Paciente"),
-        "recepcao": criar_usuario(db, "recepcao", nome="Recepção Teste"),
+        "paciente": paciente,
+        "recepcao": recepcao,
     }
 
 
@@ -45,6 +53,7 @@ def payload(c, inicio="2026-10-12 09:00", **extra):
         "profissional_id": c["prof"].id,
         "unidade_id": c["centro"].id,
         "tipo_consulta_id": c["tipo"].id,
+        "data_inicial": "2026-10-12",
         "horario": "09:00",
         "duracao_min": 30,
         "periodicidade": "semanal",
@@ -98,7 +107,7 @@ def test_criar_serie_mensal(client, db, c):
     r = criar_serie(
         client, c,
         periodicidade="mensal", dias_semana=None, quantidade_sessoes=3,
-        horario="10:00", data_inicial="2026-10-31",
+        horario="10:00", data_inicial="2026-10-09",
     )
     assert r.status_code == 201, r.text
     corpo = r.json()
@@ -156,7 +165,7 @@ def test_criar_serie_feriado(client, db, c):
 
 def test_listar_series(client, db, c):
     criar_serie(client, c)
-    criar_serie(client, c, periodicidade="diaria", quantidade_sessoes=2)
+    criar_serie(client, c, periodicidade="diaria", quantidade_sessoes=2, horario="10:00")
     r = client.get("/api/recorrencia/series", headers=auth(c["recepcao"]))
     assert r.status_code == 200, r.text
     corpo = r.json()
@@ -209,7 +218,11 @@ def test_editar_serie_muda_horario_futuro(client, db, c):
     corpo = r.json()
     for oc in corpo["ocorrencias"]:
         from datetime import datetime
-        assert datetime.fromisoformat(oc["inicio"]).hour == 10
+
+        from app.core.tempo import FUSO_LOCAL
+
+        inicio_local = datetime.fromisoformat(oc["inicio"]).astimezone(FUSO_LOCAL)
+        assert inicio_local.hour == 10
 
 
 # ---------- cancelamento de série ----------
@@ -400,10 +413,7 @@ def test_editar_ocorrencia_conflito_rollback(client, db, c):
     r = criar_serie(client, c)
     ocorrencia_id = r.json()["ocorrencias"][0]["id"]
     inicio_original = r.json()["ocorrencias"][0]["inicio"]
-    criar_consulta(
-        db, c["paciente"], c["prof"], c["centro"], c["tipo"],
-        local("2026-10-19 09:00"),
-    )
+    # Ocupar o horário alvo com outra ocorrência da própria série (10/19 09:00).
     novo_inicio = local("2026-10-19 09:00")
     r = client.patch(
         f"/api/recorrencia/ocorrencias/{ocorrencia_id}",
@@ -412,8 +422,10 @@ def test_editar_ocorrencia_conflito_rollback(client, db, c):
     )
     assert r.status_code == 409
     from app.agendamento.models import Consulta
+    from datetime import datetime
+
     consulta = db.get(Consulta, ocorrencia_id)
-    assert consulta.inicio.isoformat() == inicio_original
+    assert consulta.inicio == datetime.fromisoformat(inicio_original.replace("Z", "+00:00"))
 
 
 # ---------- histórico de status ----------
