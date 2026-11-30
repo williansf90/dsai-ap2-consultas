@@ -50,6 +50,13 @@ import KitsEstoque from "@/features/estoque/KitsEstoque";
 import ConsumoClinico from "@/features/estoque/ConsumoClinico";
 import RelatoriosEstoque from "@/features/estoque/RelatoriosEstoque";
 import Faturamento from "@/features/faturamento/Faturamento";
+import DashboardIntegracao from "@/features/integracoes/DashboardIntegracao";
+import Eventos from "@/features/integracoes/Eventos";
+import EventoDetalhe from "@/features/integracoes/EventoDetalhe";
+import Tokens from "@/features/integracoes/Tokens";
+import Webhooks from "@/features/integracoes/Webhooks";
+import Automacoes from "@/features/integracoes/Automacoes";
+import Monitoramento from "@/features/integracoes/Monitoramento";
 import { AuthProvider } from "@/shared/auth";
 import Layout from "@/shared/Layout";
 import RotaProtegida from "@/shared/RotaProtegida";
@@ -150,6 +157,19 @@ export default function App() {
           <Route element={<RotaProtegida perfis={["admin"]} />}>
             <Route path="/estoque/produtos" element={<AdminProdutos />} />
             <Route path="/estoque/fornecedores" element={<AdminFornecedores />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["admin", "recepcao", "profissional"]} />}>
+            <Route path="/integracoes" element={<DashboardIntegracao />} />
+            <Route path="/integracoes/eventos" element={<Eventos />} />
+            <Route path="/integracoes/eventos/:id" element={<EventoDetalhe />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["admin", "recepcao"]} />}>
+            <Route path="/integracoes/tokens" element={<Tokens />} />
+            <Route path="/integracoes/webhooks" element={<Webhooks />} />
+            <Route path="/integracoes/automacoes" element={<Automacoes />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["admin"]} />}>
+            <Route path="/integracoes/monitoramento" element={<Monitoramento />} />
           </Route>
           <Route path="*" element={<p>Página não encontrada.</p>} />
         </Route>

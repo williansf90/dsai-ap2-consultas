@@ -25,6 +25,8 @@ from app.estoque.router import router as estoque_router
 from app.faturamento.router import router as faturamento_router
 from app.termos_consentimento.router import router as termos_consentimento_router
 from app.health.router import router as health_router
+from app.integracoes.router import router as integracoes_router
+from app.integracoes.router import router_v1 as integracoes_router_v1
 from app.notificacoes.router import router as notificacoes_router
 from app.painel.router import router as painel_router
 from app.painel_profissional.router import router as painel_profissional_router
@@ -48,6 +50,8 @@ ROUTERS = (
     atendimento_router,
     auditoria_router,
     notificacoes_router,
+    integracoes_router,
+    integracoes_router_v1,
     painel_router,
     avaliacoes_router,
     avaliacoes_publico,
