@@ -28,6 +28,7 @@ const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
     { para: "/recepcao/espera", rotulo: "Lista de espera" },
     { para: "/relatorios", rotulo: "Relatórios" },
     { para: "/auditoria", rotulo: "Auditoria" },
+    { para: "/estoque", rotulo: "Estoque" },
   ],
   admin: [
     { para: "/admin/unidades", rotulo: "Unidades" },
@@ -44,6 +45,7 @@ const MENU: Record<Perfil, { para: string; rotulo: string }[]> = {
     { para: "/admin/recepcao", rotulo: "Vínculos da recepção" },
     { para: "/relatorios", rotulo: "Relatórios" },
     { para: "/auditoria", rotulo: "Auditoria" },
+    { para: "/estoque", rotulo: "Estoque" },
   ],
 };
 

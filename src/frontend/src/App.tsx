@@ -35,6 +35,20 @@ import Recorrencia from "@/features/recorrencia/Recorrencia";
 import SerieDetalhe from "@/features/recorrencia/SerieDetalhe";
 import PainelChamadas from "@/features/painel/PainelChamadas";
 import CentralNotificacoes from "@/features/notificacoes/CentralNotificacoes";
+import DashboardEstoque from "@/features/estoque/DashboardEstoque";
+import AdminProdutos from "@/features/estoque/AdminProdutos";
+import AdminFornecedores from "@/features/estoque/AdminFornecedores";
+import SaldosEstoque from "@/features/estoque/SaldosEstoque";
+import AdminLotes from "@/features/estoque/AdminLotes";
+import MovimentacoesEstoque from "@/features/estoque/MovimentacoesEstoque";
+import RequisicoesCompra from "@/features/estoque/RequisicoesCompra";
+import PedidosCompra from "@/features/estoque/PedidosCompra";
+import RecebimentosCompra from "@/features/estoque/RecebimentosCompra";
+import TransferenciasEstoque from "@/features/estoque/TransferenciasEstoque";
+import InventariosEstoque from "@/features/estoque/InventariosEstoque";
+import KitsEstoque from "@/features/estoque/KitsEstoque";
+import ConsumoClinico from "@/features/estoque/ConsumoClinico";
+import RelatoriosEstoque from "@/features/estoque/RelatoriosEstoque";
 import { AuthProvider } from "@/shared/auth";
 import Layout from "@/shared/Layout";
 import RotaProtegida from "@/shared/RotaProtegida";
@@ -114,6 +128,26 @@ export default function App() {
             <Route path="/admin/salas" element={<Salas gerencia />} />
             <Route path="/admin/feriados" element={<AdminFeriados />} />
             <Route path="/admin/recepcao" element={<VinculosRecepcao />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["admin", "recepcao", "profissional"]} />}>
+            <Route path="/estoque" element={<DashboardEstoque />} />
+            <Route path="/estoque/saldos" element={<SaldosEstoque />} />
+            <Route path="/estoque/lotes" element={<AdminLotes />} />
+            <Route path="/estoque/requisicoes" element={<RequisicoesCompra />} />
+            <Route path="/estoque/kits" element={<KitsEstoque />} />
+            <Route path="/estoque/consumo" element={<ConsumoClinico />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["admin", "recepcao"]} />}>
+            <Route path="/estoque/movimentacoes" element={<MovimentacoesEstoque />} />
+            <Route path="/estoque/pedidos" element={<PedidosCompra />} />
+            <Route path="/estoque/recebimentos" element={<RecebimentosCompra />} />
+            <Route path="/estoque/transferencias" element={<TransferenciasEstoque />} />
+            <Route path="/estoque/inventarios" element={<InventariosEstoque />} />
+            <Route path="/estoque/relatorios" element={<RelatoriosEstoque />} />
+          </Route>
+          <Route element={<RotaProtegida perfis={["admin"]} />}>
+            <Route path="/estoque/produtos" element={<AdminProdutos />} />
+            <Route path="/estoque/fornecedores" element={<AdminFornecedores />} />
           </Route>
           <Route path="*" element={<p>Página não encontrada.</p>} />
         </Route>
