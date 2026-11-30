@@ -35,6 +35,7 @@ REVISAO_PAINEL = "f3a9c2b1d4e5"
 REVISAO_ANAMNESE = "a2b7c4d9e1f5"
 REVISAO_TERMOS_CONSENTIMENTO = "c3d4e5f6a7b8"
 REVISAO_TERMOS_CONSENTIMENTO_ANTERIOR = "b8d2e6f0a1c3"
+REVISAO_RECORRENCIA = "d9e8f7a6b5c4"
 
 @pytest.fixture(scope="module")
 def url_migracao():
@@ -404,3 +405,27 @@ def test_migracao_de_termos_consentimento_cria_tabelas_e_reverte(url_migracao):
     with _conectar(url_migracao).connect() as conn:
         for tabela in ("termos_consentimento", "versoes_termos_consentimento", "solicitacoes_aceite"):
             assert not _tabela_existe(conn, tabela)
+
+
+def test_migracao_de_recorrencia_cria_tabela_e_coluna_e_reverte(url_migracao):
+    _alembic(url_migracao, "upgrade", "head")
+    with _conectar(url_migracao).connect() as conn:
+        assert _tabela_existe(conn, "series_recorrentes")
+        colunas = _colunas_de(conn, "series_recorrentes")
+        for coluna in (
+            "id", "paciente_id", "profissional_id", "unidade_id", "tipo_consulta_id",
+            "sala_id", "data_inicial", "data_final", "quantidade_sessoes",
+            "periodicidade", "dias_semana", "horario", "duracao_min",
+            "observacao", "ativa", "criado_por_id", "criado_em", "atualizado_em",
+        ):
+            assert coluna in colunas
+        assert "serie_id" in _colunas_de(conn, "consultas")
+        definicao = _definicao_check(conn, "series_recorrentes", "ck_series_periodicidade")
+        for tipo in ("diaria", "semanal", "quinzenal", "mensal"):
+            assert tipo in definicao
+        indice = _definicao_indice(conn, "ix_consultas_serie_id")
+        assert "consultas" in indice and "serie_id" in indice
+    _alembic(url_migracao, "downgrade", REVISAO_TERMOS_CONSENTIMENTO)
+    with _conectar(url_migracao).connect() as conn:
+        assert not _tabela_existe(conn, "series_recorrentes")
+        assert "serie_id" not in _colunas_de(conn, "consultas")
