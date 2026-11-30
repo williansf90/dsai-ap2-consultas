@@ -22,6 +22,7 @@ from app.core.erros import ErroDominio, tratar_erro_dominio
 from app.documentos.router import router as documentos_router
 from app.espera.router import router as espera_router
 from app.estoque.router import router as estoque_router
+from app.faturamento.router import router as faturamento_router
 from app.termos_consentimento.router import router as termos_consentimento_router
 from app.health.router import router as health_router
 from app.notificacoes.router import router as notificacoes_router
@@ -52,6 +53,7 @@ ROUTERS = (
     avaliacoes_publico,
     espera_router,
     estoque_router,
+    faturamento_router,
     relatorios_router,
     painel_profissional_router,
     prontuario_router,

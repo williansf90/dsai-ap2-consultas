@@ -49,6 +49,7 @@ import InventariosEstoque from "@/features/estoque/InventariosEstoque";
 import KitsEstoque from "@/features/estoque/KitsEstoque";
 import ConsumoClinico from "@/features/estoque/ConsumoClinico";
 import RelatoriosEstoque from "@/features/estoque/RelatoriosEstoque";
+import Faturamento from "@/features/faturamento/Faturamento";
 import { AuthProvider } from "@/shared/auth";
 import Layout from "@/shared/Layout";
 import RotaProtegida from "@/shared/RotaProtegida";
@@ -136,6 +137,7 @@ export default function App() {
             <Route path="/estoque/requisicoes" element={<RequisicoesCompra />} />
             <Route path="/estoque/kits" element={<KitsEstoque />} />
             <Route path="/estoque/consumo" element={<ConsumoClinico />} />
+            <Route path="/faturamento" element={<Faturamento />} />
           </Route>
           <Route element={<RotaProtegida perfis={["admin", "recepcao"]} />}>
             <Route path="/estoque/movimentacoes" element={<MovimentacoesEstoque />} />
