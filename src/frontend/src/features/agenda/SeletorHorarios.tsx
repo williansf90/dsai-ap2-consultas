@@ -168,12 +168,12 @@ export default function SeletorHorarios({
                 <button
                   key={h.inicio}
                   type="button"
+                  className="horario-card"
                   aria-pressed={selecionado?.inicio === h.inicio}
-                  title={nomeUnidade(h.unidade_id)}
                   onClick={() => aoSelecionar(h)}
                 >
-                  {formatarHora(h.inicio)}
-                  {unidades.length > 1 && <small> · {nomeUnidade(h.unidade_id)}</small>}
+                  <span className="horario-hora">{formatarHora(h.inicio)}</span>
+                  {unidades.length > 1 && <span className="horario-unidade">{nomeUnidade(h.unidade_id)}</span>}
                 </button>
               ))}
             </div>

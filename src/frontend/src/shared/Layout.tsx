@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import Sino from "@/features/notificacoes/Sino";
 import Icone from "@/shared/ui/Icone";
 import BotaoTema from "@/shared/ui/BotaoTema";
@@ -69,9 +69,13 @@ export default function Layout() {
           {usuario ? (
             <>
               {MENU[usuario.perfil].map((item) => (
-                <Link key={item.para} to={item.para}>
+                <NavLink
+                  key={item.para}
+                  to={item.para}
+                  className={({ isActive }) => (isActive ? "ativo" : undefined)}
+                >
                   {item.rotulo}
-                </Link>
+                </NavLink>
               ))}
               {usuario.perfil === "paciente" && <Sino />}
               <span className="badge">{usuario.perfil}</span>
