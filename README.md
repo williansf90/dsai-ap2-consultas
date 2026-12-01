@@ -20,14 +20,13 @@ repositório da Atividade Prática 2 (AP2), que continua e expande o sistema.
 10. [Instalação e execução](#10-instalação-e-execução)
 11. [Variáveis de ambiente](#11-variáveis-de-ambiente)
 12. [Testes](#12-testes)
-13. [Demonstração e imagens](#13-demonstração-e-imagens)
-14. [Deploy e execução em produção](#14-deploy-e-execução-em-produção)
-15. [Segurança e privacidade](#15-segurança-e-privacidade)
-16. [Evolução desde o fork](#16-evolução-desde-o-fork)
-17. [Comparação quantitativa](#17-comparação-quantitativa)
-18. [Limitações e funcionalidades futuras](#18-limitações-e-funcionalidades-futuras)
-19. [Créditos e origem](#19-créditos-e-origem)
-20. [Licença](#20-licença)
+13. [Deploy e execução em produção](#13-deploy-e-execução-em-produção)
+14. [Segurança e privacidade](#14-segurança-e-privacidade)
+15. [Evolução desde o fork](#15-evolução-desde-o-fork)
+16. [Comparação quantitativa](#16-comparação-quantitativa)
+17. [Limitações e funcionalidades futuras](#17-limitações-e-funcionalidades-futuras)
+18. [Créditos e origem](#18-créditos-e-origem)
+19. [Licença](#19-licença)
 
 ## 1. Identificação do projeto
 
@@ -98,9 +97,9 @@ A situação reflete o estado atual deste repositório (AP2).
 | R4 | Implementação por partes, commits pequenos com trailers `Agent`/`Spec` | 131 commits; trailers mantidos em toda a evolução | Atendido | `git log` |
 | R5 | Sem squash, rebase do que foi enviado ou `push --force` | Histórico linear preservado; regra registrada no AGENTS.md | Atendido | Histórico; [`AGENTS.md`](AGENTS.md) |
 | R6 | Exportar cada sessão de prompts para `prompts/sessoes/`, sem segredos | A sessão inicial da AP1 está exportada (`.md` e `.jsonl`); as sessões da evolução AP2 não foram exportadas | Parcialmente atendido | [`prompts/sessoes/`](prompts/sessoes/) |
-| R7 | Publicação em URL pública | Deploy no Render com blueprint versionado; validado em produção na AP1 | Atendido | [`render.yaml`](render.yaml); seção [Deploy](#14-deploy-e-execução-em-produção) |
+| R7 | Publicação em URL pública | Deploy no Render com blueprint versionado; validado em produção na AP1 | Atendido | [`render.yaml`](render.yaml); seção [Deploy](#13-deploy-e-execução-em-produção) |
 | R8 | Contagem com `cloc` no README (mínimo de 100 mil linhas registrado no enunciado), separando linhas de teste | Contagem reproduzível com cloc 2.10; **61.132 linhas medidas em 30/11/2026 — abaixo do mínimo registrado de 100 mil** | Parcialmente atendido | [`docs/RELATORIO-EVOLUCAO-CODIGO.md`](docs/RELATORIO-EVOLUCAO-CODIGO.md) |
-| R9 | README completo: URL, dupla, stack, como rodar, ferramentas e modelos, saída do cloc | Este documento | Atendido | Seções 1, 7, 10, 17, 19 |
+| R9 | README completo: URL, dupla, stack, como rodar, ferramentas e modelos, saída do cloc | Este documento | Atendido | Seções 1, 7, 10, 16, 18 |
 | R10 | Apresentação: aplicação ao vivo, spec em 1 minuto, 3 prompts e números | Atividade presencial da AP1; sem registro verificável neste repositório | Não verificável | — |
 
 ## 5. Funcionalidades
@@ -155,7 +154,7 @@ explicitamente.
   (importação em lote), autorizações, guias, lotes (fechamento/reabertura/associação),
   glosas, recursos, recebimentos e conciliação, com auditoria na mesma transação.
   *Observação: o motor TISS de geração/leitura/validação de XML consta do plano
-  ([`PLAN.md`](PLAN.md)) mas não está no código commitado — ver seção 18.*
+  ([`PLAN.md`](PLAN.md)) mas não está no código commitado — ver seção 17.*
 
 ### 5.5. Convênios
 
@@ -209,7 +208,7 @@ Implementada (30/11) com o escopo da
   gracioso, recuperação, concorrência controlada).
 - **Painel administrativo** com indicadores reais do banco e auditoria das operações.
 
-*Observações:* o worker não está configurado no blueprint do Render (ver seção 14);
+*Observações:* o worker não está configurado no blueprint do Render (ver seção 13);
 limites de requisição por cliente citados na spec não foram implementados (não há
 middleware de rate limiting no código).
 
@@ -407,15 +406,7 @@ Notas: a suíte do backend usa PostgreSQL embutido (`pgserver`) quando
 faz `TRUNCATE` de todas as tabelas para isolamento. O CI executa as três suítes a cada
 push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-## 13. Demonstração e imagens
-
-Captura de referência do estado atual do sistema (30/11/2026, tema escuro):
-
-![Captura de referência do MarcaConsulta (tema escuro)](captura_de_tela_de_referencia.png)
-
-Não há outras imagens versionadas no repositório.
-
-## 14. Deploy e execução em produção
+## 13. Deploy e execução em produção
 
 O blueprint [`render.yaml`](render.yaml) configura exatamente três recursos:
 
@@ -432,7 +423,7 @@ respondeu em 60 s (instância gratuita hiberna após inatividade). O worker de i
 no blueprint do Render — seria preciso adicionar um serviço para tê-lo rodando em
 produção.
 
-## 15. Segurança e privacidade
+## 14. Segurança e privacidade
 
 Mecanismos presentes no código (sem pretensão de auditoria formal de conformidade):
 
@@ -455,7 +446,7 @@ Mecanismos presentes no código (sem pretensão de auditoria formal de conformid
   escopos), auditoria de acesso ao prontuário e retenção limitada documentada nas specs.
   A conformidade legal integral exige auditoria própria — o projeto não a declara.
 
-## 16. Evolução desde o fork
+## 15. Evolução desde o fork
 
 O projeto original (AP1) entregou o MVP completo: cadastro e login, clínicas e
 profissionais, agenda e disponibilidade, busca, agendamento, publicação (Docker, Render,
@@ -490,7 +481,7 @@ em ordem cronológica:
 | 30/11 | Central de Integrações | API v1, tokens, outbox, webhooks, automações, worker |
 | 30/11 | Polimento visual (`0e737d7`) | Grade de horários sem overflow, mobile, temas |
 
-## 17. Comparação quantitativa
+## 16. Comparação quantitativa
 
 Medição reproduzível com **cloc 2.10**, nos commits `a0aa3bb` (original) e `0e737d7`
 (atual), com critérios idênticos. Metodologia completa em
@@ -523,7 +514,7 @@ features de frontend, 21 migrations e 15.400 linhas de testes (eram 1.660).
 Sob o critério de contagem do enunciado (cloc sem Markdown/JSON/YAML/prompts), os
 números são 6.194 → **54.200** linhas (+775,0%).
 
-## 18. Limitações e funcionalidades futuras
+## 17. Limitações e funcionalidades futuras
 
 Limitações reais do estado atual (não implementado ou fora de escopo por spec):
 
@@ -547,7 +538,7 @@ Candidatos naturais para evolução, já registrados nas specs como fora de esco
 prontuário completo, gateway de pagamento real, operadora real, worker no blueprint,
 rate limiting e exportação das sessões.
 
-## 19. Créditos e origem
+## 18. Créditos e origem
 
 **Projeto original (AP1)** — [`LeidySts/dsai-ap1-consultas`](https://github.com/LeidySts/dsai-ap1-consultas):
 
@@ -566,7 +557,7 @@ iniciais); Claude Code com claude-opus-5-5 (implementação da maior parte das p
 claude/deepseek-v4-pro (landing, design system e modernização visual); além de edições
 manuais (`+ manual` nos trailers).
 
-## 20. Licença
+## 19. Licença
 
 Nenhum arquivo de licença existe no repositório original nem neste repositório. Na
 ausência de licença declarada, os direitos autorais do código permanecem com os
