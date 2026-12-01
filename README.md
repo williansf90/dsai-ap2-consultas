@@ -6,6 +6,8 @@ O MarcaConsulta evoluiu a partir do projeto da Atividade Prática 1 (AP1) de
 *Desenvolvimento de Software Apoiado por IA* (UFPA, 2026.4, Prof. Gustavo Pinto) e é o
 repositório da Atividade Prática 2 (AP2), que continua e expande o sistema.
 
+https://marcaconsulta-5wja.onrender.com/
+
 ## Sumário
 
 1. [Identificação do projeto](#1-identificação-do-projeto)
